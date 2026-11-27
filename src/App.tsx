@@ -23,6 +23,15 @@ const IndustriesPage = lazy(() =>
 const BlogPage = lazy(() => import('./pages/BlogPage').then((m) => ({ default: m.BlogPage })));
 const BlogPostPage = lazy(() => import('./pages/BlogPostPage').then((m) => ({ default: m.BlogPostPage })));
 const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })));
+const BrochureProposalPage = lazy(() =>
+  import('./pages/BrochureProposalPage').then((m) => ({ default: m.BrochureProposalPage })),
+);
+const ArcfoxProposalPage = lazy(() =>
+  import('./pages/ArcfoxProposalPage').then((m) => ({ default: m.ArcfoxProposalPage })),
+);
+const HilifeProposalPage = lazy(() =>
+  import('./pages/HilifeProposalPage').then((m) => ({ default: m.HilifeProposalPage })),
+);
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
 function ScrollToTop() {
@@ -69,8 +78,20 @@ export default function App() {
                 element={<LocationPage cityKey="pokhara" />}
               />
               <Route
+                path="/marketing-agency-in-pokhara"
+                element={<LocationPage cityKey="pokhara" />}
+              />
+              <Route
                 path="/digital-marketing-agency-kathmandu"
                 element={<LocationPage cityKey="kathmandu" />}
+              />
+              <Route
+                path="/marketing-agency-in-kathmandu"
+                element={<LocationPage cityKey="kathmandu" />}
+              />
+              <Route
+                path="/marketing-agency-in-nepal"
+                element={<ServiceDetailPage forcedSlug="digital-marketing-agency-nepal" />}
               />
 
               <Route path="/work" element={<WorkPage />} />
@@ -78,6 +99,12 @@ export default function App() {
               <Route path="/industries" element={<IndustriesPage />} />
               <Route path="/blog" element={<BlogPage />} />
               <Route path="/blog/:slug" element={<BlogPostPage />} />
+              <Route path="/brochure" element={<BrochureProposalPage />} />
+              <Route path="/proposal" element={<BrochureProposalPage />} />
+              <Route path="/proposal/arcfox" element={<ArcfoxProposalPage />} />
+              <Route path="/arcfox-proposal" element={<ArcfoxProposalPage />} />
+              <Route path="/proposal/hilife" element={<HilifeProposalPage />} />
+              <Route path="/hilife-proposal" element={<HilifeProposalPage />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

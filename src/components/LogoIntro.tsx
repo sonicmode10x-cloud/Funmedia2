@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { Layers } from 'lucide-react';
+import { SITE_CONFIG } from '../data/site';
 
 export function LogoIntro() {
   const shouldReduceMotion = useReducedMotion();
@@ -43,14 +43,15 @@ export function LogoIntro() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 1.02 }}
             transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-            className="flex items-center gap-3"
+            className="flex items-center justify-center px-6"
           >
-            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#FF4F17] text-white">
-              <Layers className="h-5 w-5 stroke-[2.3]" />
-            </span>
-            <span className="font-display text-3xl font-extrabold tracking-tight lowercase text-white sm:text-4xl">
-              funmedia
-            </span>
+            <img
+              src={SITE_CONFIG.logoUrl}
+              alt="Funmedia Marketing Agency"
+              draggable={false}
+              referrerPolicy="no-referrer"
+              className="h-24 w-auto select-none object-contain sm:h-32"
+            />
           </motion.div>
         </motion.div>
       )}

@@ -16,13 +16,42 @@ import {
 import { SEOHead } from '../components/SEOHead';
 import { Reveal } from '../components/Reveal';
 import { CategoryIcon } from '../components/CategoryIcon';
+import { BrochureSection } from '../components/BrochureSection';
 import { SERVICES } from '../data/services';
 import { PROJECTS } from '../data/projects';
 import { GALLERY_IMAGES } from '../data/gallery';
 import { SITE_CONFIG } from '../data/site';
-import { buildOrganizationSchema, buildWebSiteSchema } from '../utils/seo';
+import {
+  buildFAQSchema,
+  buildLocalServiceSchema,
+  buildOrganizationSchema,
+  buildWebSiteSchema,
+} from '../utils/seo';
 import { trackEvent } from '../utils/analytics';
 import { getWhatsAppUrl } from '../utils/whatsapp';
+
+const HOME_FAQS = [
+  {
+    question: 'What services does Funmedia offer as a marketing agency in Kathmandu and Pokhara?',
+    answer:
+      'Funmedia is a full-service creative and digital marketing agency in Nepal offering digital marketing strategy, social media management, content creation, commercial video production, photography, influencer marketing, Meta Ads, Google Ads, SEO, branding, event marketing, and website development.',
+  },
+  {
+    question: 'Where are Funmedia’s offices located in Nepal?',
+    answer:
+      'Funmedia operates from two dedicated offices: Uttardhoka, Lazimpat in Kathmandu (Bagmati Province) and Damside in Pokhara (Gandaki Province), serving brands across Kathmandu Valley, Pokhara, and nationwide.',
+  },
+  {
+    question: 'Which industries does Funmedia work with in Kathmandu and Nepal?',
+    answer:
+      'We partner with hospitality and resort groups, automotive and EV brands, FMCG and food & beverage companies, restaurants and nightlife venues, real estate, public events, and growing retail and corporate brands across Nepal.',
+  },
+  {
+    question: 'How can I start a digital marketing or video campaign with Funmedia?',
+    answer:
+      'Reach out via WhatsApp (+977 9810396265) or our Contact page with your goals, target audience, and timeline. Our strategy team in Kathmandu or Pokhara will prepare a tailored scope and deliverable plan.',
+  },
+];
 
 const HERO_STEPS = [
   { label: 'Digital\nMarketing', path: '/digital-marketing-agency-nepal', icon: 'up' as const },
@@ -77,17 +106,32 @@ const ORANGE_WORK_TILES: Array<{
 export function HomePage() {
   const [selectedServiceIdx, setSelectedServiceIdx] = useState(0);
   const [showAllServices, setShowAllServices] = useState(false);
+  const [showAllGallery, setShowAllGallery] = useState(false);
   const visibleServices = showAllServices ? SERVICES : SERVICES.slice(0, 4);
+  const visibleGalleryImages = showAllGallery ? GALLERY_IMAGES : GALLERY_IMAGES.slice(0, 10);
   const activeService = SERVICES[selectedServiceIdx] ?? SERVICES[0];
 
   return (
     <>
       <SEOHead
-        title="Funmedia — Creative & Digital Marketing Agency in Nepal"
-        description="Funmedia is a full-service creative and digital marketing agency in Pokhara and Kathmandu, Nepal. We Make Brands Impossible to Ignore."
-        keywords="Digital Marketing Agency Nepal, Digital Marketing Agency Pokhara, Digital Marketing Agency Kathmandu, Social Media Marketing Nepal, Content Creation Agency Nepal, Video Production Nepal, Influencer Marketing Nepal, Website Development Company Nepal"
+        title="Funmedia — Marketing & Creative Agency in Kathmandu, Nepal"
+        description="Funmedia is a full-service digital marketing agency in Kathmandu & Pokhara, Nepal specializing in social media, video production, SEO, Meta & Google Ads, and web design."
+        keywords="Marketing Agency in Kathmandu, Digital Marketing Agency in Kathmandu, Top Marketing Agency in Kathmandu, Best Digital Marketing Agency in Nepal, Digital Marketing Agency Pokhara, Social Media Marketing Nepal, Content Creation Agency Nepal, Video Production Nepal, Influencer Marketing Nepal, Website Development Nepal"
         canonicalPath="/"
-        schema={[buildOrganizationSchema(), buildWebSiteSchema()]}
+        schema={[
+          buildOrganizationSchema(),
+          buildWebSiteSchema(),
+          ...SITE_CONFIG.offices.map((office) =>
+            buildLocalServiceSchema({
+              city: office.city,
+              address: office.streetAddress,
+              region: office.region,
+              description: `Funmedia ${office.city} (${office.address}) — creative and digital marketing agency delivering social media, video production, SEO, Meta & Google Ads, branding, and web development.`,
+              path: `/${office.slug}`,
+            }),
+          ),
+          buildFAQSchema(HOME_FAQS),
+        ]}
       />
 
       {/* SECTION 1: Full-Bleed Jet Black Hero */}
@@ -721,17 +765,17 @@ export function HomePage() {
 
       {/* SECTION 6: Minimal Gallery */}
       <section className="bg-white py-16 sm:py-20 lg:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <Reveal>
             <h2 className="font-display text-center text-3xl font-extrabold tracking-tight text-[#090909] uppercase sm:text-4xl">
               PORTFOLIO
             </h2>
           </Reveal>
 
-          <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-            {GALLERY_IMAGES.map((photo, index) => (
-              <Reveal key={photo.src} delay={(index % 4) * 0.04}>
-                <div className="aspect-square overflow-hidden rounded-xl bg-[#F3F4F6]">
+          <div className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5 sm:gap-3">
+            {visibleGalleryImages.map((photo, index) => (
+              <Reveal key={photo.src} delay={(index % 5) * 0.03}>
+                <div className="aspect-square overflow-hidden rounded-lg bg-[#F3F4F6]">
                   <img
                     src={photo.src}
                     alt={photo.alt}
@@ -744,8 +788,75 @@ export function HomePage() {
               </Reveal>
             ))}
           </div>
+
+          {GALLERY_IMAGES.length > 10 && (
+            <div className="mt-8 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setShowAllGallery((prev) => !prev)}
+                className="inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-full border border-black/15 bg-white px-7 py-2.5 text-xs font-bold tracking-wider text-[#090909] uppercase whitespace-nowrap transition-colors duration-150 hover:border-[#FF4F17] hover:bg-[#FF4F17] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4F17]"
+              >
+                {showAllGallery ? 'Show Less' : 'Show All'}
+              </button>
+            </div>
+          )}
         </div>
       </section>
+
+      {/* SECTION 7: Frequently Asked Questions (SEO & AI Overview Clarity) */}
+      <section
+        aria-labelledby="home-faq-heading"
+        className="border-t border-black/10 bg-[#FAFAFA] py-16 text-[#090909] sm:py-20"
+      >
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+          <Reveal>
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-black/10 pb-6">
+              <div>
+                <p className="text-xs font-bold tracking-[0.18em] text-[#FF4F17] uppercase">
+                  Kathmandu · Pokhara · Nepal
+                </p>
+                <h2
+                  id="home-faq-heading"
+                  className="font-display mt-2 text-2xl font-extrabold tracking-tight text-[#090909] uppercase sm:text-3xl"
+                >
+                  Marketing Agency FAQs
+                </h2>
+              </div>
+              <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
+                <Link
+                  to="/digital-marketing-agency-kathmandu"
+                  className="inline-flex items-center gap-1 text-[#090909] hover:text-[#FF4F17]"
+                >
+                  <span>Kathmandu Office</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#FF4F17]" aria-hidden="true" />
+                </Link>
+                <Link
+                  to="/digital-marketing-agency-pokhara"
+                  className="inline-flex items-center gap-1 text-[#090909] hover:text-[#FF4F17]"
+                >
+                  <span>Pokhara Office</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-[#FF4F17]" aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+          </Reveal>
+
+          <div className="mt-8 grid gap-6 md:grid-cols-2">
+            {HOME_FAQS.map((faq, idx) => (
+              <Reveal key={faq.question} delay={idx * 0.04}>
+                <div className="h-full rounded-2xl border border-black/8 bg-white p-6">
+                  <h3 className="font-display text-base font-bold text-[#090909]">
+                    {faq.question}
+                  </h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#52525B]">{faq.answer}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <BrochureSection />
     </>
   );
 }

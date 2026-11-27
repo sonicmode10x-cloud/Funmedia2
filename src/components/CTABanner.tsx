@@ -322,12 +322,20 @@ export function CTABanner({
                       </a>
                     </div>
 
-                    <Link
-                      to="/contact"
-                      className="text-xs font-semibold text-[#52525B] underline decoration-black/25 underline-offset-4 hover:text-[#FF4F17]"
-                    >
-                      Open full project brief form
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-4">
+                      <Link
+                        to="/brochure"
+                        className="text-xs font-bold text-[#FF4F17] underline decoration-[#FF4F17]/40 underline-offset-4 hover:text-[#090909]"
+                      >
+                        Download Brochure &amp; Proposal
+                      </Link>
+                      <Link
+                        to="/contact"
+                        className="text-xs font-semibold text-[#52525B] underline decoration-black/25 underline-offset-4 hover:text-[#FF4F17]"
+                      >
+                        Open full project brief form
+                      </Link>
+                    </div>
                   </div>
                 </form>
               )}

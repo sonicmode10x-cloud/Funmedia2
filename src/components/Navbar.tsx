@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowUpRight, Layers, Menu, X } from 'lucide-react';
+import { ArrowUpRight, Menu, X } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { NAV_ITEMS, SITE_CONFIG } from '../data/site';
 import { trackEvent } from '../utils/analytics';
@@ -51,18 +51,19 @@ export function Navbar() {
         }`}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:h-20 lg:px-8">
-          {/* Zone 1: Clean Brand Mark matching Finguard top-left badge + lowercase geometric wordmark */}
+          {/* Zone 1: Main Funmedia Brand Logo */}
           <Link
             to="/"
-            className="flex items-center gap-2.5 font-display text-xl font-extrabold tracking-tight lowercase text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF4F17] sm:text-2xl"
+            aria-label="Funmedia Marketing Agency Home"
+            className="flex shrink-0 items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF4F17]"
           >
-            <span
-              aria-hidden="true"
-              className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#090909]"
-            >
-              <Layers className="h-4 w-4 stroke-[2.4]" />
-            </span>
-            <span>funmedia</span>
+            <img
+              src={SITE_CONFIG.logoUrl}
+              alt="Funmedia Marketing Agency"
+              draggable={false}
+              referrerPolicy="no-referrer"
+              className="block h-16 w-auto select-none object-contain sm:h-[72px] lg:h-[88px]"
+            />
           </Link>
 
           {/* Zone 2: Centered Clean Single-Line Nav Links */}
