@@ -129,23 +129,7 @@ export function BrochureSection() {
                 to="/brochure"
                 className="inline-flex min-h-[48px] items-center gap-1.5 px-2 text-xs font-semibold text-white/75 whitespace-nowrap shrink-0 transition-colors duration-150 hover:text-[#FF4F17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4F17]"
               >
-                <span>Custom Proposal Builder</span>
-                <ArrowUpRight className="h-4 w-4 text-[#FF4F17]" aria-hidden="true" />
-              </Link>
-
-              <Link
-                to="/proposal/arcfox"
-                className="inline-flex min-h-[48px] items-center gap-1.5 px-2 text-xs font-semibold text-white/75 whitespace-nowrap shrink-0 transition-colors duration-150 hover:text-[#FF4F17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4F17]"
-              >
-                <span>ARCFOX Nepal Proposal</span>
-                <ArrowUpRight className="h-4 w-4 text-[#FF4F17]" aria-hidden="true" />
-              </Link>
-
-              <Link
-                to="/proposal/hilife"
-                className="inline-flex min-h-[48px] items-center gap-1.5 px-2 text-xs font-semibold text-white/75 whitespace-nowrap shrink-0 transition-colors duration-150 hover:text-[#FF4F17] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF4F17]"
-              >
-                <span>Hilife Foods Proposal</span>
+                <span>View Full Brochure</span>
                 <ArrowUpRight className="h-4 w-4 text-[#FF4F17]" aria-hidden="true" />
               </Link>
 

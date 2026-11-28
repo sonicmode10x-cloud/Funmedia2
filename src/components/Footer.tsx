@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, Lock } from 'lucide-react';
 import { NAV_ITEMS, SITE_CONFIG } from '../data/site';
 import { SERVICES } from '../data/services';
 import { trackEvent } from '../utils/analytics';
@@ -179,10 +179,10 @@ export function Footer() {
                 <li>
                   <Link
                     to="/brochure"
-                    onClick={() => trackEvent('brochure_click', { location: 'footer_proposal' })}
+                    onClick={() => trackEvent('brochure_click', { location: 'footer_brochure' })}
                     className="font-semibold text-white hover:underline"
                   >
-                    Download Brochure &amp; Proposal
+                    Download Company Brochure
                   </Link>
                 </li>
               </ul>
@@ -194,7 +194,7 @@ export function Footer() {
         <div className="flex flex-col items-start justify-between gap-4 border-t border-white/20 py-7 text-xs text-white/85 sm:flex-row sm:items-center">
           <p>{SITE_CONFIG.copyright}</p>
           <p>Funmedia — Creative &amp; Digital Marketing Agency · Nepal</p>
-          <div className="flex gap-6">
+          <div className="flex flex-wrap items-center gap-6">
             <Link to="/digital-marketing-agency-pokhara" className="hover:underline">
               Pokhara
             </Link>
@@ -203,6 +203,13 @@ export function Footer() {
             </Link>
             <Link to="/blog" className="hover:underline">
               Blog
+            </Link>
+            <Link
+              to="/admin"
+              className="inline-flex items-center gap-1.5 font-semibold text-white/90 transition-colors hover:text-white hover:underline"
+            >
+              <Lock className="h-3 w-3" aria-hidden="true" />
+              <span>Admin</span>
             </Link>
           </div>
         </div>

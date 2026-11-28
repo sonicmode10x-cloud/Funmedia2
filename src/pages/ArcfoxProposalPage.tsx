@@ -61,8 +61,8 @@ export function ArcfoxProposalPage() {
 
   const breadcrumbs = [
     { label: 'Home', path: '/' },
-    { label: 'Brochure & Proposal', path: '/brochure' },
-    { label: 'ARCFOX Nepal', path: '/proposal/arcfox' },
+    { label: 'Admin Proposals', path: '/admin' },
+    { label: 'ARCFOX Nepal', path: '/admin/proposals/arcfox' },
   ];
 
   const pageSchema = {
@@ -71,7 +71,7 @@ export function ArcfoxProposalPage() {
     name: 'Digital Marketing & Brand Growth Proposal — ARCFOX Nepal',
     description:
       'Digital marketing, automotive content production, and owned-media exposure proposal prepared by Funmedia for ARCFOX Nepal, combined with the Funmedia agency brochure.',
-    url: getCanonicalUrl('/proposal/arcfox'),
+    url: getCanonicalUrl('/admin/proposals/arcfox'),
   };
 
   const whatsappShareUrl = getWhatsAppUrl(
@@ -84,12 +84,13 @@ export function ArcfoxProposalPage() {
         title="Digital Marketing & Brand Growth Proposal | ARCFOX Nepal × Funmedia"
         description="Integrated digital marketing, video production, and owned media proposal prepared by Funmedia for ARCFOX Nepal, combined with the complete Funmedia company brochure."
         keywords="ARCFOX Nepal Digital Marketing Proposal, EV Marketing Agency Nepal, Automotive Video Production Nepal, Funmedia Brochure"
-        canonicalPath="/proposal/arcfox"
+        canonicalPath="/admin/proposals/arcfox"
+        noindex
         schema={[pageSchema, buildBreadcrumbSchema(breadcrumbs)]}
       />
 
       {/* COVER / HERO SECTION */}
-      <section className="bg-[#090909] pt-28 pb-16 text-white sm:pt-32 lg:pt-36 lg:pb-20 print:bg-[#090909] print:pt-10 print:pb-10">
+      <section className="bg-[#090909] pt-10 pb-16 text-white sm:pt-12 lg:pt-14 lg:pb-20 print:bg-[#090909] print:pt-10 print:pb-10">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <div className="print:hidden">
             <Breadcrumbs items={breadcrumbs} variant="dark" />

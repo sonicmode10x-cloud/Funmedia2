@@ -1,5 +1,9 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /admin
+Disallow: /proposal
+Disallow: /arcfox-proposal
+Disallow: /hilife-proposal
 
 Sitemap: https://www.funmedianp.com/sitemap.xml

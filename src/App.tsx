@@ -4,6 +4,7 @@ import { LogoIntro } from './components/LogoIntro';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { FloatingWhatsApp } from './components/FloatingWhatsApp';
+import { AdminGuard } from './components/AdminGuard';
 import { HomePage } from './pages/HomePage';
 import { SERVICES } from './data/services';
 
@@ -31,6 +32,9 @@ const ArcfoxProposalPage = lazy(() =>
 );
 const HilifeProposalPage = lazy(() =>
   import('./pages/HilifeProposalPage').then((m) => ({ default: m.HilifeProposalPage })),
+);
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
 );
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
@@ -100,11 +104,70 @@ export default function App() {
               <Route path="/blog" element={<BlogPage />} />
               <Route path="/blog/:slug" element={<BlogPostPage />} />
               <Route path="/brochure" element={<BrochureProposalPage />} />
-              <Route path="/proposal" element={<BrochureProposalPage />} />
-              <Route path="/proposal/arcfox" element={<ArcfoxProposalPage />} />
-              <Route path="/arcfox-proposal" element={<ArcfoxProposalPage />} />
-              <Route path="/proposal/hilife" element={<HilifeProposalPage />} />
-              <Route path="/hilife-proposal" element={<HilifeProposalPage />} />
+              <Route
+                path="/admin"
+                element={
+                  <AdminGuard>
+                    <AdminPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/proposal"
+                element={
+                  <AdminGuard>
+                    <AdminPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/admin/proposals/arcfox"
+                element={
+                  <AdminGuard showAdminBar>
+                    <ArcfoxProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/proposal/arcfox"
+                element={
+                  <AdminGuard showAdminBar>
+                    <ArcfoxProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/arcfox-proposal"
+                element={
+                  <AdminGuard showAdminBar>
+                    <ArcfoxProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/admin/proposals/hilife"
+                element={
+                  <AdminGuard showAdminBar>
+                    <HilifeProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/proposal/hilife"
+                element={
+                  <AdminGuard showAdminBar>
+                    <HilifeProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/hilife-proposal"
+                element={
+                  <AdminGuard showAdminBar>
+                    <HilifeProposalPage />
+                  </AdminGuard>
+                }
+              />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>

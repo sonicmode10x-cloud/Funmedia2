@@ -61,8 +61,8 @@ export function HilifeProposalPage() {
 
   const breadcrumbs = [
     { label: 'Home', path: '/' },
-    { label: 'Brochure & Proposal', path: '/brochure' },
-    { label: 'Hilife Foods', path: '/proposal/hilife' },
+    { label: 'Admin Proposals', path: '/admin' },
+    { label: 'Hilife Foods', path: '/admin/proposals/hilife' },
   ];
 
   const pageSchema = {
@@ -71,7 +71,7 @@ export function HilifeProposalPage() {
     name: 'Digital Marketing Proposal — Hilife Foods × Funmedia',
     description:
       'Digital marketing strategy, video and static content production, and social media management proposal prepared by Funmedia for Hilife Agro and Foods Industries Ltd.',
-    url: getCanonicalUrl('/proposal/hilife'),
+    url: getCanonicalUrl('/admin/proposals/hilife'),
   };
 
   const whatsappShareUrl = getWhatsAppUrl(
@@ -84,12 +84,13 @@ export function HilifeProposalPage() {
         title="Digital Marketing Proposal | Hilife Foods × Funmedia"
         description="Comprehensive digital marketing, short-form video, static content, and social media management proposal prepared by Funmedia for Hilife Agro and Foods Industries Ltd., paired with the Funmedia agency brochure."
         keywords="Hilife Foods Digital Marketing Proposal, FMCG Marketing Agency Nepal, Food Content Production Nepal, Funmedia Brochure"
-        canonicalPath="/proposal/hilife"
+        canonicalPath="/admin/proposals/hilife"
+        noindex
         schema={[pageSchema, buildBreadcrumbSchema(breadcrumbs)]}
       />
 
       {/* COVER / HERO SECTION */}
-      <section className="bg-[#090909] pt-28 pb-16 text-white sm:pt-32 lg:pt-36 lg:pb-20 print:bg-[#090909] print:pt-10 print:pb-10">
+      <section className="bg-[#090909] pt-10 pb-16 text-white sm:pt-12 lg:pt-14 lg:pb-20 print:bg-[#090909] print:pt-10 print:pb-10">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
           <div className="print:hidden">
             <Breadcrumbs items={breadcrumbs} variant="dark" />

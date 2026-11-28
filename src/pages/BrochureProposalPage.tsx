@@ -187,24 +187,8 @@ export function BrochureProposalPage() {
                 Company Brochure &amp; Client Proposal
               </h1>
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">
-                Download our ready-to-send {PROPOSAL_TOTAL_PAGES}-page PDF combining Funmedia&apos;s agency brochure, all {GALLERY_IMAGES.length} photos of our works, 12 core capabilities, and a tailored partnership proposal for your client.
+                Download our ready-to-send {PROPOSAL_TOTAL_PAGES}-page PDF combining Funmedia&apos;s agency brochure, all {GALLERY_IMAGES.length} photos of our works, 12 core capabilities, and our five-step delivery process.
               </p>
-              <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-2">
-                <Link
-                  to="/proposal/arcfox"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80 transition-colors hover:text-[#FF4F17]"
-                >
-                  <span>ARCFOX Nepal Proposal + Brochure</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-[#FF4F17]" aria-hidden="true" />
-                </Link>
-                <Link
-                  to="/proposal/hilife"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-white/80 transition-colors hover:text-[#FF4F17]"
-                >
-                  <span>Hilife Foods Proposal + Brochure</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-[#FF4F17]" aria-hidden="true" />
-                </Link>
-              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 lg:col-span-5 lg:justify-end">
