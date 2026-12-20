@@ -5,5 +5,8 @@ Disallow: /admin
 Disallow: /proposal
 Disallow: /arcfox-proposal
 Disallow: /hilife-proposal
+Disallow: /bir-kitchen-proposal
+Disallow: /zupee-proposal
+Disallow: /zupee-influencer-proposal
 
 Sitemap: https://www.funmedianp.com/sitemap.xml

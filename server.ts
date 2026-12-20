@@ -23,7 +23,26 @@ interface StoredEnquiry extends EnquiryPayload {
   emailDispatched: boolean;
 }
 
-const PORT = Number(process.env.PORT || 3000);
+function resolveServerPort(): number {
+  const args = process.argv.slice(2);
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i];
+    if (arg === '--port' && args[i + 1]) {
+      const parsed = Number(args[i + 1]);
+      if (Number.isInteger(parsed) && parsed > 0) return parsed;
+    } else if (arg.startsWith('--port=')) {
+      const parsed = Number(arg.slice('--port='.length));
+      if (Number.isInteger(parsed) && parsed > 0) return parsed;
+    }
+  }
+  if (process.env.NODE_ENV !== 'production') {
+    return 3000;
+  }
+  const envPort = Number(process.env.PORT);
+  return Number.isInteger(envPort) && envPort > 0 ? envPort : 3000;
+}
+
+const PORT = resolveServerPort();
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const ENQUIRIES_FILE = path.join(DATA_DIR, 'enquiries.json');
 
@@ -273,9 +292,61 @@ async function startServer() {
         immutable: true,
       }),
     );
-    app.use(express.static(distDir, { maxAge: '7d' }));
-    app.get('*', (_req: Request, res: Response) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+    app.use(
+      express.static(distDir, {
+        maxAge: '7d',
+        index: false,
+        redirect: false,
+      }),
+    );
+
+    app.get('*', async (req: Request, res: Response) => {
+      const normalizedPath = req.path.replace(/\/+$/, '') || '/';
+      const isPrivateRoute =
+        normalizedPath === '/admin' ||
+        normalizedPath.startsWith('/admin/') ||
+        normalizedPath === '/proposal' ||
+        normalizedPath.startsWith('/proposal/') ||
+        normalizedPath === '/arcfox-proposal' ||
+        normalizedPath === '/hilife-proposal' ||
+        normalizedPath === '/bir-kitchen-proposal' ||
+        normalizedPath === '/zupee-proposal' ||
+        normalizedPath === '/zupee-influencer-proposal';
+
+      if (isPrivateRoute) {
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      }
+
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=300, must-revalidate');
+
+      if (normalizedPath === '/') {
+        res.sendFile(path.join(distDir, 'index.html'));
+        return;
+      }
+
+      const safeSegments = normalizedPath
+        .split('/')
+        .filter((seg) => seg.length > 0 && seg !== '.' && seg !== '..');
+      const candidateHtml = path.resolve(distDir, ...safeSegments, 'index.html');
+
+      if (candidateHtml.startsWith(`${distDir}${path.sep}`)) {
+        try {
+          await fs.access(candidateHtml);
+          res.sendFile(candidateHtml);
+          return;
+        } catch {
+          // Fall through to 404 page
+        }
+      }
+
+      const notFoundHtml = path.join(distDir, '404.html');
+      try {
+        await fs.access(notFoundHtml);
+        res.status(404).setHeader('X-Robots-Tag', 'noindex, nofollow').sendFile(notFoundHtml);
+      } catch {
+        res.status(404).sendFile(path.join(distDir, 'index.html'));
+      }
     });
   }
 

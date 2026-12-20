@@ -20,6 +20,7 @@ import { BrochureSection } from '../components/BrochureSection';
 import { SERVICES } from '../data/services';
 import { PROJECTS } from '../data/projects';
 import { GALLERY_IMAGES } from '../data/gallery';
+import { BLOG_POSTS } from '../data/blog';
 import { SITE_CONFIG } from '../data/site';
 import {
   buildFAQSchema,
@@ -139,14 +140,14 @@ export function HomePage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="relative flex items-start justify-between gap-6">
             <div>
-              <p className="mb-3 font-mono text-xs font-bold tracking-[0.2em] text-[#FF4F17] uppercase">
-                {SITE_CONFIG.tagline}
-              </p>
-              <h1 className="font-display max-w-5xl text-[11.5vw] leading-[0.9] font-extrabold tracking-tighter text-white uppercase sm:text-[70px] md:text-[84px] lg:text-[102px]">
+              <h1 className="mb-3 font-mono text-xs font-bold tracking-[0.2em] text-[#FF4F17] uppercase">
+                Creative &amp; Digital Marketing Agency in Kathmandu, Nepal
+              </h1>
+              <p className="font-display max-w-5xl text-[11.5vw] leading-[0.9] font-extrabold tracking-tighter text-white uppercase sm:text-[70px] md:text-[84px] lg:text-[102px]">
                 YOUR BRAND.
                 <br />
                 OUR PLAYGROUND.
-              </h1>
+              </p>
             </div>
 
             <div
@@ -161,7 +162,7 @@ export function HomePage() {
             <div className="flex flex-col justify-between gap-10 lg:col-span-4">
               <div>
                 <p className="max-w-sm text-sm leading-relaxed text-white/75 sm:text-base">
-                  Funmedia is a full-service creative and digital marketing agency in Pokhara and Kathmandu, Nepal—combining social media, content production, video, influencer marketing, paid ads, and web development.
+                  Funmedia is a full-service creative and digital marketing agency in Kathmandu and Pokhara, Nepal—combining social media, content production, video, SEO, influencer marketing, paid ads, and web development.
                 </p>
 
                 <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -172,7 +173,7 @@ export function HomePage() {
                     onClick={() => trackEvent('whatsapp_click', { location: 'hero_cta' })}
                     className="group inline-flex items-center gap-1.5 focus-visible:outline-2 focus-visible:outline-[#FF4F17]"
                   >
-                    <span className="rounded-full bg-[#FF4F17] px-6 py-3 text-xs font-bold tracking-wider text-white uppercase transition-colors group-hover:bg-[#e54310]">
+                    <span className="rounded-full bg-[#FF4F17] px-6 py-3 text-xs font-bold tracking-wider text-white uppercase whitespace-nowrap shrink-0 transition-colors group-hover:bg-[#e54310]">
                       DISCUSS YOUR PROJECT
                     </span>
                     <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FF4F17] text-white transition-transform duration-150 group-hover:translate-x-0.5 group-hover:bg-[#e54310]">
@@ -196,12 +197,12 @@ export function HomePage() {
               <div className="border-t border-white/15 pt-6">
                 <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-white/75">
                   <MapPin className="h-3.5 w-3.5 text-[#FF4F17]" aria-hidden="true" />
-                  <Link to="/digital-marketing-agency-pokhara" className="hover:text-[#FF4F17]">
-                    Pokhara
-                  </Link>
-                  <span aria-hidden="true">·</span>
                   <Link to="/digital-marketing-agency-kathmandu" className="hover:text-[#FF4F17]">
                     Kathmandu
+                  </Link>
+                  <span aria-hidden="true">·</span>
+                  <Link to="/digital-marketing-agency-pokhara" className="hover:text-[#FF4F17]">
+                    Pokhara
                   </Link>
                   <span aria-hidden="true">·</span>
                   <span>Nepal</span>
@@ -800,6 +801,67 @@ export function HomePage() {
               </button>
             </div>
           )}
+        </div>
+      </section>
+
+      {/* SECTION 6B: Latest Marketing Guides (Direct Homepage SEO Internal Linking) */}
+      <section
+        aria-labelledby="home-guides-heading"
+        className="border-t border-black/10 bg-white py-16 text-[#090909] sm:py-20"
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <Reveal>
+            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-black/10 pb-6">
+              <div>
+                <p className="text-xs font-bold tracking-[0.18em] text-[#FF4F17] uppercase">
+                  Insights &amp; Playbooks · Nepal
+                </p>
+                <h2
+                  id="home-guides-heading"
+                  className="font-display mt-2 text-2xl font-extrabold tracking-tight text-[#090909] uppercase sm:text-3xl"
+                >
+                  Kathmandu &amp; Nepal Marketing Guides
+                </h2>
+              </div>
+              <Link
+                to="/blog"
+                className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wider text-[#090909] uppercase transition-colors hover:text-[#FF4F17]"
+              >
+                <span>View All Guides</span>
+                <ArrowUpRight className="h-4 w-4 text-[#FF4F17]" aria-hidden="true" />
+              </Link>
+            </div>
+          </Reveal>
+
+          <div className="mt-8 grid gap-6 md:grid-cols-3">
+            {BLOG_POSTS.slice(0, 3).map((post, idx) => (
+              <Reveal key={post.slug} delay={idx * 0.05}>
+                <Link
+                  to={`/blog/${post.slug}`}
+                  className="group flex h-full flex-col justify-between rounded-[22px] bg-[#F3F4F6] p-6 ring-1 ring-black/8 transition-colors hover:bg-[#090909] hover:text-white"
+                >
+                  <div>
+                    <div className="flex items-center justify-between text-[11px] font-bold tracking-wider uppercase">
+                      <span className="text-[#FF4F17]">{post.category}</span>
+                      <span className="font-mono text-[#52525B] group-hover:text-white/60">
+                        {post.readTime}
+                      </span>
+                    </div>
+                    <h3 className="font-display mt-3 text-lg leading-snug font-extrabold text-[#090909] group-hover:text-white">
+                      {post.title}
+                    </h3>
+                    <p className="mt-2.5 line-clamp-3 text-xs leading-relaxed text-[#52525B] group-hover:text-white/75">
+                      {post.excerpt}
+                    </p>
+                  </div>
+                  <div className="mt-5 inline-flex items-center gap-1.5 text-xs font-bold text-[#090909] group-hover:text-[#FF4F17]">
+                    <span>Read Guide</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </div>
+                </Link>
+              </Reveal>
+            ))}
+          </div>
         </div>
       </section>
 

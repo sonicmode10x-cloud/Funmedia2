@@ -259,7 +259,17 @@ export async function downloadHilifeProposalPdf(
 
   // Prepared For Card
   const cardTop = 107;
-  const cardH = 49;
+  const coverLeftW = 95;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.5);
+  const legalLines = doc.splitTextToSize(HILIFE_PROPOSAL.brandLegalName, coverLeftW);
+  const indLines = doc.splitTextToSize(`Industry: ${HILIFE_PROPOSAL.industry}`, coverLeftW);
+  const platLines = doc.splitTextToSize(`Platforms: ${HILIFE_PROPOSAL.platforms}`, coverLeftW);
+  const prepLines = doc.splitTextToSize(`Prepared by: ${HILIFE_PROPOSAL.preparedBy}`, coverLeftW);
+  const leftBlockH =
+    19 + (legalLines.length + indLines.length + platLines.length + prepLines.length) * 4.3 + 5;
+  const cardH = Math.max(49, leftBlockH);
+
   setFill(doc, C.surface);
   setDraw(doc, C.orange);
   doc.setLineWidth(0.4);
@@ -276,12 +286,13 @@ export async function downloadHilifeProposalPdf(
   doc.text('HILIFE FOODS', MARGIN + 8, cardTop + 16.5);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.6);
+  doc.setFontSize(8.5);
   setText(doc, C.mutedLight);
-  doc.text(HILIFE_PROPOSAL.brandLegalName, MARGIN + 8, cardTop + 23.5);
-  doc.text(`Industry: ${HILIFE_PROPOSAL.industry}`, MARGIN + 8, cardTop + 30.5);
-  doc.text(`Platforms: ${HILIFE_PROPOSAL.platforms}`, MARGIN + 8, cardTop + 37.5);
-  doc.text(`Prepared by: ${HILIFE_PROPOSAL.preparedBy}`, MARGIN + 8, cardTop + 44);
+  let infoY = cardTop + 23;
+  [legalLines, indLines, platLines, prepLines].forEach((blk) => {
+    doc.text(blk, MARGIN + 8, infoY, { lineHeightFactor: 1.32 });
+    infoY += blk.length * 4.3 + 1.4;
+  });
 
   // Right side investment summary inside cover card
   setDraw(doc, C.darkRule);
@@ -311,7 +322,7 @@ export async function downloadHilifeProposalPdf(
   });
 
   // 4-Photo Portfolio Strip
-  const stripY = 164;
+  const stripY = Math.max(164, cardTop + cardH + 6);
   const stripGap = 4;
   const stripSize = (CONTENT_W - stripGap * 3) / 4;
   for (let i = 0; i < 4; i++) {
@@ -329,7 +340,7 @@ export async function downloadHilifeProposalPdf(
   }
 
   // Document Contents Map
-  const mapY = stripY + stripSize + 10;
+  const mapY = stripY + stripSize + 9;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8);
   setText(doc, C.orange);
@@ -347,20 +358,25 @@ export async function downloadHilifeProposalPdf(
     const col = idx % 2;
     const row = Math.floor(idx / 2);
     const mx = MARGIN + col * (mapColW + 8);
-    const my = mapY + 7 + row * 16;
+    const my = mapY + 7 + row * 17;
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.4);
+    const descLines = doc.splitTextToSize(desc, mapColW - 8).slice(0, 2);
+    const cardMapH = descLines.length > 1 ? 15 : 13.5;
 
     setFill(doc, C.surface);
-    doc.roundedRect(mx, my - 3.5, mapColW, 13.5, 2, 2, 'F');
+    doc.roundedRect(mx, my - 3.5, mapColW, cardMapH, 2, 2, 'F');
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.4);
+    doc.setFontSize(7.3);
     setText(doc, C.orange);
     doc.text(label, mx + 4, my + 1.5);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.6);
+    doc.setFontSize(7.4);
     setText(doc, C.white);
-    doc.text(desc, mx + 4, my + 7);
+    doc.text(descLines, mx + 4, my + 6.5, { lineHeightFactor: 1.25 });
   });
 
   drawFooter(doc, currentPage, totalPages, true);
@@ -402,8 +418,9 @@ export async function downloadHilifeProposalPdf(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.8);
   setText(doc, C.mutedDark);
-  doc.text(HILIFE_PROPOSAL.objectivesIntro, MARGIN, p2y);
-  p2y += 4.5;
+  const objIntroLines = doc.splitTextToSize(HILIFE_PROPOSAL.objectivesIntro, CONTENT_W);
+  doc.text(objIntroLines, MARGIN, p2y, { lineHeightFactor: 1.35 });
+  p2y += objIntroLines.length * 4 + 1.5;
 
   const twoColGap = 6;
   const twoColW = (CONTENT_W - twoColGap) / 2;
@@ -414,7 +431,7 @@ export async function downloadHilifeProposalPdf(
     doc.setFontSize(8.4);
     const wrappedPair = pair.map((item) => doc.splitTextToSize(item.description, twoColW - 10));
     const maxLines = Math.max(...wrappedPair.map((w) => w.length));
-    const boxH = 10 + maxLines * 4.1 + 3.5;
+    const boxH = 10 + maxLines * 4.0 + 3.2;
 
     pair.forEach((item, col) => {
       const bx = MARGIN + col * (twoColW + twoColGap);
@@ -431,16 +448,16 @@ export async function downloadHilifeProposalPdf(
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8.4);
       setText(doc, C.mutedDark);
-      doc.text(wrappedPair[col], bx + 5.5, p2y + 11.5, { lineHeightFactor: 1.38 });
+      doc.text(wrappedPair[col], bx + 5.5, p2y + 11.5, { lineHeightFactor: 1.36 });
     });
 
-    p2y += boxH + 3.5;
+    p2y += boxH + 3.2;
   }
 
   p2y += 2;
   setDraw(doc, C.hairline);
   doc.line(MARGIN, p2y, PAGE_W - MARGIN, p2y);
-  p2y += 7;
+  p2y += 6.5;
 
   drawSectionHeading(doc, '03.', 'Target Audience', p2y);
   p2y += 5.5;
@@ -448,8 +465,9 @@ export async function downloadHilifeProposalPdf(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.8);
   setText(doc, C.mutedDark);
-  doc.text(HILIFE_PROPOSAL.targetAudienceIntro, MARGIN, p2y);
-  p2y += 4.5;
+  const taIntroLines = doc.splitTextToSize(HILIFE_PROPOSAL.targetAudienceIntro, CONTENT_W);
+  doc.text(taIntroLines, MARGIN, p2y, { lineHeightFactor: 1.35 });
+  p2y += taIntroLines.length * 4 + 1.5;
 
   for (let row = 0; row < 3; row++) {
     const pair = HILIFE_PROPOSAL.targetAudience.slice(row * 2, row * 2 + 2);
@@ -457,7 +475,7 @@ export async function downloadHilifeProposalPdf(
     doc.setFontSize(8.4);
     const wrappedPair = pair.map((item) => doc.splitTextToSize(item.description, twoColW - 10));
     const maxLines = Math.max(...wrappedPair.map((w) => w.length));
-    const boxH = 10 + maxLines * 4.1 + 3.5;
+    const boxH = 10 + maxLines * 4.0 + 3.2;
 
     pair.forEach((item, col) => {
       const bx = MARGIN + col * (twoColW + twoColGap);
@@ -477,10 +495,10 @@ export async function downloadHilifeProposalPdf(
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(8.4);
       setText(doc, C.mutedDark);
-      doc.text(wrappedPair[col], bx + 4.5, p2y + 11.5, { lineHeightFactor: 1.38 });
+      doc.text(wrappedPair[col], bx + 4.5, p2y + 11.5, { lineHeightFactor: 1.36 });
     });
 
-    p2y += boxH + 3.5;
+    p2y += boxH + 3.2;
   }
 
   drawFooter(doc, currentPage, totalPages, false);
@@ -504,8 +522,9 @@ export async function downloadHilifeProposalPdf(
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.2);
   setText(doc, C.mutedDark);
-  doc.text(HILIFE_PROPOSAL.contentStrategyIntro, MARGIN, p3y);
-  p3y += 7;
+  const p3IntroLines = doc.splitTextToSize(HILIFE_PROPOSAL.contentStrategyIntro, CONTENT_W);
+  doc.text(p3IntroLines, MARGIN, p3y, { lineHeightFactor: 1.36 });
+  p3y += p3IntroLines.length * 4.2 + 2.5;
 
   const bulletColW = (CONTENT_W - 22) / 2;
 
@@ -514,16 +533,16 @@ export async function downloadHilifeProposalPdf(
     const rightBullets = category.bullets.slice(3);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.6);
+    doc.setFontSize(8.5);
 
     const measureCol = (items: readonly string[]) =>
       items.reduce((acc, text) => {
         const lines = doc.splitTextToSize(`•  ${text}`, bulletColW);
-        return acc + lines.length * 4 + 2;
+        return acc + lines.length * 3.8 + 1.6;
       }, 0);
 
     const colBodyH = Math.max(measureCol(leftBullets), measureCol(rightBullets));
-    const cardHeight = 12.5 + colBodyH + 3.5;
+    const cardHeight = 12 + colBodyH + 3;
 
     setFill(doc, C.softBg);
     setDraw(doc, C.hairline);
@@ -536,36 +555,36 @@ export async function downloadHilifeProposalPdf(
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);
     setText(doc, C.orange);
-    doc.text(`${category.code}.`, MARGIN + 7, p3y + 7.5);
+    doc.text(`${category.code}.`, MARGIN + 7, p3y + 7.2);
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10.5);
     setText(doc, C.ink);
-    doc.text(category.title, MARGIN + 14.5, p3y + 7.5);
+    doc.text(category.title, MARGIN + 14.5, p3y + 7.2);
 
     setDraw(doc, C.hairline);
     doc.setLineWidth(0.22);
-    doc.line(MARGIN + 7, p3y + 10.2, PAGE_W - MARGIN - 7, p3y + 10.2);
+    doc.line(MARGIN + 7, p3y + 9.8, PAGE_W - MARGIN - 7, p3y + 9.8);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.6);
+    doc.setFontSize(8.5);
     setText(doc, C.mutedDark);
 
-    let ly = p3y + 15;
+    let ly = p3y + 14.5;
     leftBullets.forEach((b) => {
       const lines = doc.splitTextToSize(`•  ${b}`, bulletColW);
-      doc.text(lines, MARGIN + 7, ly, { lineHeightFactor: 1.36 });
-      ly += lines.length * 4 + 2;
+      doc.text(lines, MARGIN + 7, ly, { lineHeightFactor: 1.34 });
+      ly += lines.length * 3.8 + 1.6;
     });
 
-    let ry = p3y + 15;
+    let ry = p3y + 14.5;
     rightBullets.forEach((b) => {
       const lines = doc.splitTextToSize(`•  ${b}`, bulletColW);
-      doc.text(lines, MARGIN + 14 + bulletColW, ry, { lineHeightFactor: 1.36 });
-      ry += lines.length * 4 + 2;
+      doc.text(lines, MARGIN + 14 + bulletColW, ry, { lineHeightFactor: 1.34 });
+      ry += lines.length * 3.8 + 1.6;
     });
 
-    p3y += cardHeight + 4.2;
+    p3y += cardHeight + 3.4;
   });
 
   // Pillar balance highlight footer card
@@ -600,31 +619,31 @@ export async function downloadHilifeProposalPdf(
     'Sections 05 – 06',
   );
 
-  let p4y = 33.5;
+  let p4y = 32;
   drawSectionHeading(doc, '05.', 'Video Content Strategy', p4y);
-  p4y += 5.5;
+  p4y += 5;
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.9);
+  doc.setFontSize(8.7);
   setText(doc, C.mutedDark);
   const vidIntroLines = doc.splitTextToSize(HILIFE_PROPOSAL.videoStrategy.intro, CONTENT_W);
-  doc.text(vidIntroLines, MARGIN, p4y, { lineHeightFactor: 1.4 });
-  p4y += vidIntroLines.length * 4.2 + 3;
+  doc.text(vidIntroLines, MARGIN, p4y, { lineHeightFactor: 1.35 });
+  p4y += vidIntroLines.length * 3.9 + 2.5;
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.4);
+  doc.setFontSize(8.2);
   setText(doc, C.ink);
   doc.text(HILIFE_PROPOSAL.videoStrategy.categoriesLabel, MARGIN, p4y);
-  p4y += 4;
+  p4y += 3.5;
 
   const vidCats = HILIFE_PROPOSAL.videoStrategy.categories;
   for (let i = 0; i < 6; i += 2) {
     const pair = vidCats.slice(i, i + 2);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.2);
+    doc.setFontSize(8.1);
     const wrapped = pair.map((item) => doc.splitTextToSize(item.description, twoColW - 10));
     const maxL = Math.max(...wrapped.map((w) => w.length));
-    const bh = 9.5 + maxL * 3.9 + 3;
+    const bh = 8.5 + maxL * 3.7 + 2.4;
 
     pair.forEach((item, col) => {
       const bx = MARGIN + col * (twoColW + twoColGap);
@@ -634,40 +653,44 @@ export async function downloadHilifeProposalPdf(
       doc.rect(bx, p4y, 1.5, bh, 'F');
 
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8.8);
+      doc.setFontSize(8.6);
       setText(doc, C.ink);
-      doc.text(item.title, bx + 5.5, p4y + 6);
+      doc.text(item.title, bx + 5.5, p4y + 5.5);
 
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.2);
+      doc.setFontSize(8.1);
       setText(doc, C.mutedDark);
-      doc.text(wrapped[col], bx + 5.5, p4y + 10.6, { lineHeightFactor: 1.36 });
+      doc.text(wrapped[col], bx + 5.5, p4y + 9.8, { lineHeightFactor: 1.32 });
     });
 
-    p4y += bh + 3;
+    p4y += bh + 2.2;
   }
 
   // 7th Video Category (Full Width)
   const seventhVid = vidCats[6];
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.1);
+  const seventhDescLines = doc.splitTextToSize(seventhVid.description, CONTENT_W - 11);
+  const seventhH = 8.5 + seventhDescLines.length * 3.7 + 2.4;
   setFill(doc, C.softBg);
-  doc.roundedRect(MARGIN, p4y, CONTENT_W, 13.5, 2, 2, 'F');
+  doc.roundedRect(MARGIN, p4y, CONTENT_W, seventhH, 2, 2, 'F');
   setFill(doc, C.orange);
-  doc.rect(MARGIN, p4y, 1.5, 13.5, 'F');
+  doc.rect(MARGIN, p4y, 1.5, seventhH, 'F');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.8);
+  doc.setFontSize(8.6);
   setText(doc, C.ink);
-  doc.text(seventhVid.title, MARGIN + 5.5, p4y + 6);
+  doc.text(seventhVid.title, MARGIN + 5.5, p4y + 5.5);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.2);
+  doc.setFontSize(8.1);
   setText(doc, C.mutedDark);
-  doc.text(seventhVid.description, MARGIN + 5.5, p4y + 10.5);
-  p4y += 17;
+  doc.text(seventhDescLines, MARGIN + 5.5, p4y + 9.8, { lineHeightFactor: 1.32 });
+  p4y += seventhH + 2.8;
 
   // Creative Direction Card (Dark)
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.4);
+  doc.setFontSize(8.2);
   const cdLines1 = doc.splitTextToSize(
     HILIFE_PROPOSAL.videoStrategy.creativeDirection[0],
     CONTENT_W - 14,
@@ -676,7 +699,7 @@ export async function downloadHilifeProposalPdf(
     HILIFE_PROPOSAL.videoStrategy.creativeDirection[1],
     CONTENT_W - 14,
   );
-  const cdH = 12 + cdLines1.length * 4 + 2.5 + cdLines2.length * 4 + 4;
+  const cdH = 10.5 + cdLines1.length * 3.8 + 2 + cdLines2.length * 3.8 + 3;
 
   setFill(doc, C.black);
   doc.roundedRect(MARGIN, p4y, CONTENT_W, cdH, 2.5, 2.5, 'F');
@@ -684,54 +707,54 @@ export async function downloadHilifeProposalPdf(
   doc.rect(MARGIN, p4y, CONTENT_W, 1.5, 'F');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.2);
+  doc.setFontSize(8);
   setText(doc, C.orange);
   doc.text(
     HILIFE_PROPOSAL.videoStrategy.creativeDirectionTitle.toUpperCase(),
     MARGIN + 7,
-    p4y + 8,
+    p4y + 7.2,
   );
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.4);
+  doc.setFontSize(8.2);
   setText(doc, C.white);
-  doc.text(cdLines1, MARGIN + 7, p4y + 13.5, { lineHeightFactor: 1.38 });
+  doc.text(cdLines1, MARGIN + 7, p4y + 12, { lineHeightFactor: 1.34 });
   setText(doc, C.mutedLight);
-  doc.text(cdLines2, MARGIN + 7, p4y + 13.5 + cdLines1.length * 4 + 2.5, {
-    lineHeightFactor: 1.38,
+  doc.text(cdLines2, MARGIN + 7, p4y + 12 + cdLines1.length * 3.8 + 2, {
+    lineHeightFactor: 1.34,
   });
 
-  p4y += cdH + 6.5;
+  p4y += cdH + 4.5;
 
   setDraw(doc, C.hairline);
   doc.setLineWidth(0.3);
   doc.line(MARGIN, p4y, PAGE_W - MARGIN, p4y);
-  p4y += 6.5;
+  p4y += 5;
 
   drawSectionHeading(doc, '06.', 'Static & Carousel Content Strategy', p4y);
-  p4y += 5.5;
+  p4y += 4.8;
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.8);
+  doc.setFontSize(8.6);
   setText(doc, C.mutedDark);
   const stIntroLines = doc.splitTextToSize(HILIFE_PROPOSAL.staticStrategy.intro, CONTENT_W);
-  doc.text(stIntroLines, MARGIN, p4y, { lineHeightFactor: 1.38 });
-  p4y += stIntroLines.length * 4.1 + 3;
+  doc.text(stIntroLines, MARGIN, p4y, { lineHeightFactor: 1.34 });
+  p4y += stIntroLines.length * 3.9 + 2.2;
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.4);
+  doc.setFontSize(8.2);
   setText(doc, C.ink);
   doc.text(HILIFE_PROPOSAL.staticStrategy.typesLabel, MARGIN, p4y);
-  p4y += 4;
+  p4y += 3.5;
 
   const staticTypes = HILIFE_PROPOSAL.staticStrategy.contentTypes;
   for (let row = 0; row < 4; row++) {
     const pair = staticTypes.slice(row * 2, row * 2 + 2);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.3);
+    doc.setFontSize(8.1);
     const wrapped = pair.map((t) => doc.splitTextToSize(t, twoColW - 14));
     const maxL = Math.max(...wrapped.map((w) => w.length));
-    const rh = Math.max(10.5, maxL * 4 + 5.5);
+    const rh = Math.max(9.5, maxL * 3.7 + 4.2);
 
     pair.forEach((_, col) => {
       const bx = MARGIN + col * (twoColW + twoColGap);
@@ -741,35 +764,35 @@ export async function downloadHilifeProposalPdf(
       doc.roundedRect(bx, p4y, twoColW, rh, 1.8, 1.8, 'FD');
 
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
+      doc.setFontSize(7.8);
       setText(doc, C.orange);
-      doc.text(`0${row * 2 + col + 1}`, bx + 4, p4y + 6.4);
+      doc.text(`0${row * 2 + col + 1}`, bx + 4, p4y + 5.6);
 
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.3);
+      doc.setFontSize(8.1);
       setText(doc, C.ink);
-      doc.text(wrapped[col], bx + 11, p4y + 6.4, { lineHeightFactor: 1.35 });
+      doc.text(wrapped[col], bx + 11, p4y + 5.6, { lineHeightFactor: 1.32 });
     });
 
-    p4y += rh + 2.8;
+    p4y += rh + 2;
   }
 
   // Closing static planning note
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.3);
+  doc.setFontSize(8.1);
   const stCloseLines = doc.splitTextToSize(
     HILIFE_PROPOSAL.staticStrategy.closingNote,
     CONTENT_W - 12,
   );
-  const stCloseH = 5.5 + stCloseLines.length * 4 + 4;
+  const stCloseH = 5 + stCloseLines.length * 3.7 + 3;
 
   setFill(doc, C.softBg);
-  doc.roundedRect(MARGIN, p4y + 1, CONTENT_W, stCloseH, 2, 2, 'F');
+  doc.roundedRect(MARGIN, p4y + 0.5, CONTENT_W, stCloseH, 2, 2, 'F');
   setFill(doc, C.orange);
-  doc.rect(MARGIN, p4y + 1, 2, stCloseH, 'F');
+  doc.rect(MARGIN, p4y + 0.5, 2, stCloseH, 'F');
 
   setText(doc, C.mutedDark);
-  doc.text(stCloseLines, MARGIN + 6.5, p4y + 7.2, { lineHeightFactor: 1.38 });
+  doc.text(stCloseLines, MARGIN + 6.5, p4y + 6, { lineHeightFactor: 1.34 });
 
   drawFooter(doc, currentPage, totalPages, false);
 
@@ -785,73 +808,78 @@ export async function downloadHilifeProposalPdf(
     'Sections 07 – 08',
   );
 
-  let p5y = 34;
+  let p5y = 31.5;
   drawSectionHeading(doc, '07.', 'Monthly Content Deliverables', p5y);
-  p5y += 6;
+  p5y += 5;
 
   // Deliverables Table Header
   setFill(doc, C.black);
-  doc.rect(MARGIN, p5y, CONTENT_W, 9, 'F');
+  doc.rect(MARGIN, p5y, CONTENT_W, 8, 'F');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.4);
+  doc.setFontSize(8.2);
   setText(doc, C.white);
-  doc.text('DELIVERABLE', MARGIN + 6, p5y + 6);
-  doc.text('MONTHLY QUANTITY', PAGE_W - MARGIN - 6, p5y + 6, { align: 'right' });
-  p5y += 9;
+  doc.text('DELIVERABLE', MARGIN + 6, p5y + 5.3);
+  doc.text('MONTHLY QUANTITY', PAGE_W - MARGIN - 6, p5y + 5.3, { align: 'right' });
+  p5y += 8;
 
   HILIFE_PROPOSAL.deliverables.rows.forEach((row, idx) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.6);
+    const delivLines = doc.splitTextToSize(row.deliverable, CONTENT_W - 50);
+    const rowH = Math.max(8, delivLines.length * 3.8 + 4);
+
     setFill(doc, idx % 2 === 0 ? C.white : C.softBg);
-    doc.rect(MARGIN, p5y, CONTENT_W, 8.8, 'F');
+    doc.rect(MARGIN, p5y, CONTENT_W, rowH, 'F');
     setDraw(doc, C.hairline);
     doc.setLineWidth(0.22);
-    doc.line(MARGIN, p5y + 8.8, PAGE_W - MARGIN, p5y + 8.8);
+    doc.line(MARGIN, p5y + rowH, PAGE_W - MARGIN, p5y + rowH);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
+    doc.setFontSize(8.6);
     setText(doc, C.ink);
-    doc.text(row.deliverable, MARGIN + 6, p5y + 6);
+    doc.text(delivLines, MARGIN + 6, p5y + 5.3, { lineHeightFactor: 1.3 });
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
+    doc.setFontSize(8.6);
     setText(doc, C.orange);
-    doc.text(row.quantity, PAGE_W - MARGIN - 6, p5y + 6, { align: 'right' });
-    p5y += 8.8;
+    doc.text(row.quantity, PAGE_W - MARGIN - 6, p5y + 5.3, { align: 'right' });
+    p5y += rowH;
   });
 
   // Total Monthly Feed Content Row
   setFill(doc, C.black);
-  doc.rect(MARGIN, p5y, CONTENT_W, 10, 'F');
+  doc.rect(MARGIN, p5y, CONTENT_W, 9, 'F');
   setFill(doc, C.orange);
-  doc.rect(MARGIN, p5y, 2.5, 10, 'F');
+  doc.rect(MARGIN, p5y, 2.5, 9, 'F');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
+  doc.setFontSize(9);
   setText(doc, C.white);
-  doc.text(HILIFE_PROPOSAL.deliverables.totalHeadline.toUpperCase(), MARGIN + 7, p5y + 6.7);
-  doc.setFontSize(8.2);
+  doc.text(HILIFE_PROPOSAL.deliverables.totalHeadline.toUpperCase(), MARGIN + 7, p5y + 6);
+  doc.setFontSize(8);
   setText(doc, C.orange);
-  doc.text('6 VIDEOS + 20 STATIC & CAROUSEL', PAGE_W - MARGIN - 6, p5y + 6.5, {
+  doc.text('6 VIDEOS + 20 STATIC & CAROUSEL', PAGE_W - MARGIN - 6, p5y + 6, {
     align: 'right',
   });
-  p5y += 15;
+  p5y += 12.5;
 
   // Side-by-side Production Scope Cards
   const measureBulletList = (items: readonly string[], width: number) =>
     items.reduce((sum, item) => {
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.4);
+      doc.setFontSize(8.1);
       const lines = doc.splitTextToSize(`•  ${item}`, width);
-      return sum + lines.length * 4.1 + 2.5;
+      return sum + lines.length * 3.7 + 1.8;
     }, 0);
 
   const prodInnerW = twoColW - 12;
   const prodCardH =
-    14 +
+    12.5 +
     Math.max(
       measureBulletList(HILIFE_PROPOSAL.deliverables.videoProduction, prodInnerW),
       measureBulletList(HILIFE_PROPOSAL.deliverables.staticProduction, prodInnerW),
     ) +
-    4;
+    2.5;
 
   const prodPanels = [
     {
@@ -874,103 +902,113 @@ export async function downloadHilifeProposalPdf(
     doc.rect(px, p5y, twoColW, 1.5, 'F');
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9.5);
+    doc.setFontSize(9);
     setText(doc, C.ink);
-    doc.text(panel.title, px + 6, p5y + 9);
+    doc.text(panel.title, px + 6, p5y + 8);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.4);
+    doc.setFontSize(8.1);
     setText(doc, C.mutedDark);
-    let by = p5y + 15.5;
+    let by = p5y + 13.5;
     panel.items.forEach((item) => {
       const lines = doc.splitTextToSize(`•  ${item}`, prodInnerW);
-      doc.text(lines, px + 6, by, { lineHeightFactor: 1.38 });
-      by += lines.length * 4.1 + 2.5;
+      doc.text(lines, px + 6, by, { lineHeightFactor: 1.32 });
+      by += lines.length * 3.7 + 1.8;
     });
   });
 
-  p5y += prodCardH + 4.5;
+  p5y += prodCardH + 3.5;
 
   // Calendar Note Strip
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.4);
+  doc.setFontSize(8.1);
   const calNoteLines = doc.splitTextToSize(
     HILIFE_PROPOSAL.deliverables.closingNote,
     CONTENT_W - 12,
   );
-  const calNoteH = 5.5 + calNoteLines.length * 4 + 4;
+  const calNoteH = 4.5 + calNoteLines.length * 3.7 + 3;
   setFill(doc, C.white);
   setDraw(doc, C.hairline);
   doc.roundedRect(MARGIN, p5y, CONTENT_W, calNoteH, 2, 2, 'FD');
   setFill(doc, C.orange);
   doc.rect(MARGIN, p5y, 2, calNoteH, 'F');
   setText(doc, C.mutedDark);
-  doc.text(calNoteLines, MARGIN + 6.5, p5y + 6.8, { lineHeightFactor: 1.38 });
-  p5y += calNoteH + 7;
+  doc.text(calNoteLines, MARGIN + 6.5, p5y + 5.8, { lineHeightFactor: 1.32 });
+  p5y += calNoteH + 4.5;
 
   setDraw(doc, C.hairline);
   doc.line(MARGIN, p5y, PAGE_W - MARGIN, p5y);
-  p5y += 7;
+  p5y += 5;
 
   drawSectionHeading(doc, '08.', 'Social Media Management', p5y);
-  p5y += 5.5;
+  p5y += 4.8;
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.8);
+  doc.setFontSize(8.5);
   setText(doc, C.mutedDark);
   const smmIntroLines = doc.splitTextToSize(
     HILIFE_PROPOSAL.socialMediaManagement.intro,
     CONTENT_W,
   );
-  doc.text(smmIntroLines, MARGIN, p5y, { lineHeightFactor: 1.4 });
-  p5y += smmIntroLines.length * 4.2 + 4;
+  doc.text(smmIntroLines, MARGIN, p5y, { lineHeightFactor: 1.34 });
+  p5y += smmIntroLines.length * 3.9 + 2.5;
 
   const smmItems = HILIFE_PROPOSAL.socialMediaManagement.items;
   for (let i = 0; i < 6; i += 2) {
     const pair = smmItems.slice(i, i + 2);
-    pair.forEach((item, col) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.1);
+    const wrapped = pair.map((item) => doc.splitTextToSize(item, twoColW - 15));
+    const maxL = Math.max(...wrapped.map((w) => w.length));
+    const rh = Math.max(9.2, maxL * 3.6 + 4.2);
+
+    pair.forEach((_, col) => {
       const bx = MARGIN + col * (twoColW + twoColGap);
       setFill(doc, C.softBg);
-      doc.roundedRect(bx, p5y, twoColW, 10.5, 1.8, 1.8, 'F');
+      doc.roundedRect(bx, p5y, twoColW, rh, 1.8, 1.8, 'F');
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
+      doc.setFontSize(7.8);
       setText(doc, C.orange);
-      doc.text(`0${i + col + 1}`, bx + 4, p5y + 6.6);
+      doc.text(`0${i + col + 1}`, bx + 4, p5y + 5.6);
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.5);
+      doc.setFontSize(8.1);
       setText(doc, C.ink);
-      doc.text(item, bx + 11.5, p5y + 6.6);
+      doc.text(wrapped[col], bx + 11.5, p5y + 5.6, { lineHeightFactor: 1.3 });
     });
-    p5y += 13;
+    p5y += rh + 2;
   }
 
   // 7th SMM Item full width
-  setFill(doc, C.softBg);
-  doc.roundedRect(MARGIN, p5y, CONTENT_W, 10.5, 1.8, 1.8, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  setText(doc, C.orange);
-  doc.text('07', MARGIN + 4, p5y + 6.6);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
+  doc.setFontSize(8.1);
+  const smm7Lines = doc.splitTextToSize(smmItems[6], CONTENT_W - 16);
+  const smm7H = Math.max(9.2, smm7Lines.length * 3.6 + 4.2);
+  setFill(doc, C.softBg);
+  doc.roundedRect(MARGIN, p5y, CONTENT_W, smm7H, 1.8, 1.8, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.8);
+  setText(doc, C.orange);
+  doc.text('07', MARGIN + 4, p5y + 5.6);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8.1);
   setText(doc, C.ink);
-  doc.text(smmItems[6], MARGIN + 11.5, p5y + 6.6);
-  p5y += 14.5;
+  doc.text(smm7Lines, MARGIN + 11.5, p5y + 5.6, { lineHeightFactor: 1.3 });
+  p5y += smm7H + 2.5;
 
   // Objective Highlight Card
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.6);
+  doc.setFontSize(8.2);
   const smmObjLines = doc.splitTextToSize(
     HILIFE_PROPOSAL.socialMediaManagement.objectiveNote,
     CONTENT_W - 14,
   );
-  const smmObjH = 6.5 + smmObjLines.length * 4.2 + 4;
+  const smmObjH = 5.5 + smmObjLines.length * 3.8 + 3;
   setFill(doc, C.black);
   doc.roundedRect(MARGIN, p5y, CONTENT_W, smmObjH, 2.5, 2.5, 'F');
   setFill(doc, C.orange);
   doc.rect(MARGIN, p5y, 2.5, smmObjH, 'F');
   setText(doc, C.white);
-  doc.text(smmObjLines, MARGIN + 8, p5y + 7.8, { lineHeightFactor: 1.4 });
+  doc.text(smmObjLines, MARGIN + 8, p5y + 6.8, { lineHeightFactor: 1.34 });
 
   drawFooter(doc, currentPage, totalPages, false);
 
@@ -986,69 +1024,81 @@ export async function downloadHilifeProposalPdf(
     'Sections 09 – 11',
   );
 
-  let p6y = 33;
+  let p6y = 31.5;
   drawSectionHeading(doc, '09.', 'Reporting & Performance Measurement', p6y);
-  p6y += 5.5;
+  p6y += 4.8;
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.8);
+  doc.setFontSize(8.5);
   setText(doc, C.mutedDark);
-  doc.text(HILIFE_PROPOSAL.reporting.intro, MARGIN, p6y);
-  p6y += 4.5;
+  const repIntroLines = doc.splitTextToSize(HILIFE_PROPOSAL.reporting.intro, CONTENT_W);
+  doc.text(repIntroLines, MARGIN, p6y, { lineHeightFactor: 1.32 });
+  p6y += repIntroLines.length * 3.8 + 1.8;
 
   const kpis = HILIFE_PROPOSAL.reporting.kpis;
   for (let i = 0; i < 6; i += 2) {
     const pair = kpis.slice(i, i + 2);
-    pair.forEach((kpi, col) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    const wrapped = pair.map((kpi) => doc.splitTextToSize(kpi, twoColW - 21));
+    const maxL = Math.max(...wrapped.map((w) => w.length));
+    const rh = Math.max(8.5, maxL * 3.5 + 3.8);
+
+    pair.forEach((_, col) => {
       const bx = MARGIN + col * (twoColW + twoColGap);
       setFill(doc, C.softBg);
-      doc.roundedRect(bx, p6y, twoColW, 8.8, 1.5, 1.5, 'F');
+      doc.roundedRect(bx, p6y, twoColW, rh, 1.5, 1.5, 'F');
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(7.8);
+      doc.setFontSize(7.6);
       setText(doc, C.orange);
-      doc.text(`KPI 0${i + col + 1}`, bx + 4, p6y + 5.8);
+      doc.text(`KPI 0${i + col + 1}`, bx + 4, p6y + 5.2);
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.4);
+      doc.setFontSize(8);
       setText(doc, C.ink);
-      doc.text(kpi, bx + 17.5, p6y + 5.8);
+      doc.text(wrapped[col], bx + 17.5, p6y + 5.2, { lineHeightFactor: 1.28 });
     });
-    p6y += 10.8;
+    p6y += rh + 1.8;
   }
 
   // 7th KPI full width
-  setFill(doc, C.softBg);
-  doc.roundedRect(MARGIN, p6y, CONTENT_W, 8.8, 1.5, 1.5, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.8);
-  setText(doc, C.orange);
-  doc.text('KPI 07', MARGIN + 4, p6y + 5.8);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.4);
+  doc.setFontSize(8);
+  const kpi7Lines = doc.splitTextToSize(kpis[6], CONTENT_W - 22);
+  const kpi7H = Math.max(8.5, kpi7Lines.length * 3.5 + 3.8);
+  setFill(doc, C.softBg);
+  doc.roundedRect(MARGIN, p6y, CONTENT_W, kpi7H, 1.5, 1.5, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(7.6);
+  setText(doc, C.orange);
+  doc.text('KPI 07', MARGIN + 4, p6y + 5.2);
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
   setText(doc, C.ink);
-  doc.text(kpis[6], MARGIN + 17.5, p6y + 5.8);
-  p6y += 12.5;
+  doc.text(kpi7Lines, MARGIN + 17.5, p6y + 5.2, { lineHeightFactor: 1.28 });
+  p6y += kpi7H + 2.8;
 
   doc.setFont('helvetica', 'italic');
-  doc.setFontSize(8.3);
+  doc.setFontSize(8);
   setText(doc, C.mutedDark);
-  doc.text(HILIFE_PROPOSAL.reporting.closingNote, MARGIN, p6y);
-  p6y += 5.5;
+  const repCloseLines = doc.splitTextToSize(HILIFE_PROPOSAL.reporting.closingNote, CONTENT_W);
+  doc.text(repCloseLines, MARGIN, p6y, { lineHeightFactor: 1.3 });
+  p6y += repCloseLines.length * 3.6 + 2;
 
   setDraw(doc, C.hairline);
   doc.line(MARGIN, p6y, PAGE_W - MARGIN, p6y);
-  p6y += 6.5;
+  p6y += 4.8;
 
   drawSectionHeading(doc, '10.', 'Expected Outcomes', p6y);
-  p6y += 5;
+  p6y += 4.5;
 
   const outcomes = HILIFE_PROPOSAL.expectedOutcomes;
   for (let i = 0; i < 6; i += 2) {
     const pair = outcomes.slice(i, i + 2);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.3);
+    doc.setFontSize(8);
     const wrapped = pair.map((t) => doc.splitTextToSize(t, twoColW - 14));
     const maxL = Math.max(...wrapped.map((w) => w.length));
-    const rh = Math.max(9.5, maxL * 3.9 + 5);
+    const rh = Math.max(8.8, maxL * 3.5 + 3.8);
 
     pair.forEach((_, col) => {
       const bx = MARGIN + col * (twoColW + twoColGap);
@@ -1058,86 +1108,96 @@ export async function downloadHilifeProposalPdf(
       doc.roundedRect(bx, p6y, twoColW, rh, 1.6, 1.6, 'FD');
 
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(8);
+      doc.setFontSize(7.8);
       setText(doc, C.orange);
-      doc.text(`0${i + col + 1}`, bx + 4, p6y + 6);
+      doc.text(`0${i + col + 1}`, bx + 4, p6y + 5.2);
 
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.3);
+      doc.setFontSize(8);
       setText(doc, C.ink);
-      doc.text(wrapped[col], bx + 11, p6y + 6, { lineHeightFactor: 1.35 });
+      doc.text(wrapped[col], bx + 11, p6y + 5.2, { lineHeightFactor: 1.28 });
     });
 
-    p6y += rh + 2.5;
+    p6y += rh + 1.8;
   }
 
   // 7th Outcome full width
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  const out7Lines = doc.splitTextToSize(outcomes[6], CONTENT_W - 16);
+  const out7H = Math.max(8.8, out7Lines.length * 3.5 + 3.8);
   setFill(doc, C.white);
   setDraw(doc, C.hairline);
-  doc.roundedRect(MARGIN, p6y, CONTENT_W, 9.5, 1.6, 1.6, 'FD');
+  doc.roundedRect(MARGIN, p6y, CONTENT_W, out7H, 1.6, 1.6, 'FD');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
+  doc.setFontSize(7.8);
   setText(doc, C.orange);
-  doc.text('07', MARGIN + 4, p6y + 6);
+  doc.text('07', MARGIN + 4, p6y + 5.2);
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.3);
+  doc.setFontSize(8);
   setText(doc, C.ink);
-  doc.text(outcomes[6], MARGIN + 11, p6y + 6);
-  p6y += 14;
+  doc.text(out7Lines, MARGIN + 11, p6y + 5.2, { lineHeightFactor: 1.28 });
+  p6y += out7H + 3.2;
 
   setDraw(doc, C.hairline);
   doc.line(MARGIN, p6y, PAGE_W - MARGIN, p6y);
-  p6y += 6.5;
+  p6y += 4.8;
 
   drawSectionHeading(doc, '11.', 'Why Funmedia?', p6y);
-  p6y += 5.5;
+  p6y += 4.8;
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.7);
+  doc.setFontSize(8.3);
   setText(doc, C.mutedDark);
   HILIFE_PROPOSAL.whyFunmedia.intro.forEach((para) => {
     const lines = doc.splitTextToSize(para, CONTENT_W);
-    doc.text(lines, MARGIN, p6y, { lineHeightFactor: 1.38 });
-    p6y += lines.length * 4.1 + 2.5;
+    doc.text(lines, MARGIN, p6y, { lineHeightFactor: 1.32 });
+    p6y += lines.length * 3.7 + 1.8;
   });
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.4);
+  doc.setFontSize(8.1);
   setText(doc, C.ink);
-  doc.text(HILIFE_PROPOSAL.whyFunmedia.bringsLabel, MARGIN, p6y + 1);
-  p6y += 4.8;
+  doc.text(HILIFE_PROPOSAL.whyFunmedia.bringsLabel, MARGIN, p6y + 0.5);
+  p6y += 4;
 
   const brings = HILIFE_PROPOSAL.whyFunmedia.brings;
   for (let i = 0; i < brings.length; i += 2) {
     const pair = brings.slice(i, i + 2);
-    pair.forEach((item, col) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    const wrapped = pair.map((item) => doc.splitTextToSize(item, twoColW - 9));
+    const maxL = Math.max(...wrapped.map((w) => w.length));
+    const rh = Math.max(8.5, maxL * 3.5 + 3.8);
+
+    pair.forEach((_, col) => {
       const bx = MARGIN + col * (twoColW + twoColGap);
       setFill(doc, C.softBg);
-      doc.roundedRect(bx, p6y, twoColW, 8.6, 1.5, 1.5, 'F');
+      doc.roundedRect(bx, p6y, twoColW, rh, 1.5, 1.5, 'F');
       setFill(doc, C.orange);
-      doc.rect(bx, p6y, 1.4, 8.6, 'F');
+      doc.rect(bx, p6y, 1.4, rh, 'F');
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8.3);
+      doc.setFontSize(8);
       setText(doc, C.ink);
-      doc.text(item, bx + 5, p6y + 5.7);
+      doc.text(wrapped[col], bx + 5, p6y + 5.2, { lineHeightFactor: 1.28 });
     });
-    p6y += 10.6;
+    p6y += rh + 1.8;
   }
 
   // Closing partnership card
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.4);
+  doc.setFontSize(8.1);
   const whyCloseLines = doc.splitTextToSize(
     HILIFE_PROPOSAL.whyFunmedia.closing,
     CONTENT_W - 14,
   );
-  const whyCloseH = 6 + whyCloseLines.length * 4.1 + 4;
+  const whyCloseH = 5 + whyCloseLines.length * 3.7 + 3;
   setFill(doc, C.black);
-  doc.roundedRect(MARGIN, p6y + 1, CONTENT_W, whyCloseH, 2.2, 2.2, 'F');
+  doc.roundedRect(MARGIN, p6y + 0.8, CONTENT_W, whyCloseH, 2.2, 2.2, 'F');
   setFill(doc, C.orange);
-  doc.rect(MARGIN, p6y + 1, 2.5, whyCloseH, 'F');
+  doc.rect(MARGIN, p6y + 0.8, 2.5, whyCloseH, 'F');
   setText(doc, C.white);
-  doc.text(whyCloseLines, MARGIN + 8, p6y + 7.5, { lineHeightFactor: 1.38 });
+  doc.text(whyCloseLines, MARGIN + 8, p6y + 6.5, { lineHeightFactor: 1.32 });
 
   drawFooter(doc, currentPage, totalPages, false);
 
@@ -1168,7 +1228,11 @@ export async function downloadHilifeProposalPdf(
   p7y += 8.8;
 
   HILIFE_PROPOSAL.investment.tableRows.forEach((row) => {
-    const rowH = row.isTotal ? 10.5 : 8.8;
+    doc.setFont('helvetica', row.isTotal ? 'bold' : 'normal');
+    doc.setFontSize(row.isTotal ? 9.6 : 8.7);
+    const descLines = doc.splitTextToSize(row.description, CONTENT_W - 44);
+    const rowH = row.isTotal ? 10.5 : Math.max(8.8, descLines.length * 3.9 + 4.4);
+
     setFill(doc, row.isTotal ? C.black : C.softBg);
     doc.rect(MARGIN, p7y, CONTENT_W, rowH, 'F');
     if (row.isTotal) {
@@ -1181,14 +1245,14 @@ export async function downloadHilifeProposalPdf(
     }
 
     doc.setFont('helvetica', row.isTotal ? 'bold' : 'normal');
-    doc.setFontSize(row.isTotal ? 9.8 : 9);
+    doc.setFontSize(row.isTotal ? 9.6 : 8.7);
     setText(doc, row.isTotal ? C.white : C.ink);
-    doc.text(row.description, MARGIN + 6, p7y + (row.isTotal ? 6.9 : 5.9));
+    doc.text(descLines, MARGIN + 6, p7y + (row.isTotal ? 6.9 : 5.6), { lineHeightFactor: 1.3 });
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(row.isTotal ? 10.5 : 9);
+    doc.setFontSize(row.isTotal ? 10.5 : 8.8);
     setText(doc, row.isTotal ? C.orange : C.ink);
-    doc.text(row.amount, PAGE_W - MARGIN - 6, p7y + (row.isTotal ? 6.9 : 5.9), {
+    doc.text(row.amount, PAGE_W - MARGIN - 6, p7y + (row.isTotal ? 6.9 : 5.6), {
       align: 'right',
     });
     p7y += rowH;
@@ -1292,14 +1356,25 @@ export async function downloadHilifeProposalPdf(
   });
 
   // Executive Closing Signature Card
-  const sigY = p7y + 3;
+  const sigY = p7y + 2.5;
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.2);
+  doc.setFontSize(8.1);
   const sigMsgLines = doc.splitTextToSize(
     HILIFE_PROPOSAL.signature.closingNote,
     CONTENT_W - 16,
   );
-  const sigH = 38 + sigMsgLines.length * 3.9 + 4;
+  const sigContactLines = doc.splitTextToSize(
+    `Website: ${HILIFE_PROPOSAL.signature.website}   ·   WhatsApp: ${SITE_CONFIG.whatsappDisplay}   ·   Email: ${SITE_CONFIG.email}`,
+    CONTENT_W - 16,
+  );
+  doc.setFontSize(7.4);
+  const sigOfficeLines = doc.splitTextToSize(
+    'Kathmandu (Uttardhoka, Lazimpat)  ·  Pokhara (Damside)  ·  Complete Funmedia Agency Brochure Follows on Next Page',
+    CONTENT_W - 16,
+  );
+  const sigMsgBottom = sigY + 21.5 + sigMsgLines.length * 3.7 + 2.5;
+  const sigContactBottom = sigMsgBottom + sigContactLines.length * 3.7 + 2;
+  const sigH = sigContactBottom + sigOfficeLines.length * 3.4 + 3.5 - sigY;
 
   setFill(doc, C.black);
   doc.roundedRect(MARGIN, sigY, CONTENT_W, sigH, 3, 3, 'F');
@@ -1307,42 +1382,33 @@ export async function downloadHilifeProposalPdf(
   doc.rect(MARGIN, sigY, CONTENT_W, 2, 'F');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(13);
+  doc.setFontSize(12.5);
   setText(doc, C.orange);
-  doc.text(HILIFE_PROPOSAL.signature.agency, MARGIN + 8, sigY + 12.5);
+  doc.text(HILIFE_PROPOSAL.signature.agency, MARGIN + 8, sigY + 11.5);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
+  doc.setFontSize(9);
   setText(doc, C.white);
-  doc.text(HILIFE_PROPOSAL.signature.motto, PAGE_W - MARGIN - 8, sigY + 12.5, {
+  doc.text(HILIFE_PROPOSAL.signature.motto, PAGE_W - MARGIN - 8, sigY + 11.5, {
     align: 'right',
   });
 
   setDraw(doc, C.darkRule);
-  doc.line(MARGIN + 8, sigY + 17.5, PAGE_W - MARGIN - 8, sigY + 17.5);
+  doc.line(MARGIN + 8, sigY + 16, PAGE_W - MARGIN - 8, sigY + 16);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.2);
+  doc.setFontSize(8.1);
   setText(doc, C.mutedLight);
-  doc.text(sigMsgLines, MARGIN + 8, sigY + 23.5, { lineHeightFactor: 1.38 });
+  doc.text(sigMsgLines, MARGIN + 8, sigY + 21.5, { lineHeightFactor: 1.34 });
 
-  const sigContactY = sigY + 23.5 + sigMsgLines.length * 3.9 + 3;
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.2);
+  doc.setFontSize(8);
   setText(doc, C.white);
-  doc.text(
-    `Website: ${HILIFE_PROPOSAL.signature.website}   ·   WhatsApp: ${SITE_CONFIG.whatsappDisplay}   ·   Email: ${SITE_CONFIG.email}`,
-    MARGIN + 8,
-    sigContactY,
-  );
+  doc.text(sigContactLines, MARGIN + 8, sigMsgBottom, { lineHeightFactor: 1.32 });
 
-  doc.setFontSize(7.5);
+  doc.setFontSize(7.4);
   setText(doc, C.mutedLight);
-  doc.text(
-    'Kathmandu (Uttardhoka, Lazimpat)  ·  Pokhara (Damside)  ·  Complete Funmedia Agency Brochure Follows on Next Page',
-    MARGIN + 8,
-    sigContactY + 5.8,
-  );
+  doc.text(sigOfficeLines, MARGIN + 8, sigContactBottom, { lineHeightFactor: 1.3 });
 
   drawFooter(doc, currentPage, totalPages, false);
 
@@ -1398,24 +1464,30 @@ export async function downloadHilifeProposalPdf(
   b1y += 7;
 
   PROCESS_STEPS.forEach((step) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.4);
+    const stepLines = doc.splitTextToSize(step.description, CONTENT_W - 47).slice(0, 2);
+    const stepH = stepLines.length > 1 ? 14.5 : 13;
+
     setFill(doc, C.softBg);
-    doc.roundedRect(MARGIN, b1y - 4, CONTENT_W, 13, 2, 2, 'F');
+    doc.roundedRect(MARGIN, b1y - 4, CONTENT_W, stepH, 2, 2, 'F');
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
     setText(doc, C.orange);
-    doc.text(step.number, MARGIN + 4, b1y + 3.8);
+    doc.text(step.number, MARGIN + 4, b1y + 3.6);
 
     setText(doc, C.ink);
-    doc.text(step.title, MARGIN + 13, b1y + 3.8);
+    doc.text(step.title, MARGIN + 13, b1y + 3.6);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.6);
+    doc.setFontSize(8.4);
     setText(doc, C.mutedDark);
-    const stepLine = doc.splitTextToSize(step.description, CONTENT_W - 46)[0];
-    doc.text(stepLine, MARGIN + 43, b1y + 3.8);
+    doc.text(stepLines, MARGIN + 43, stepLines.length > 1 ? b1y + 1.8 : b1y + 3.6, {
+      lineHeightFactor: 1.28,
+    });
 
-    b1y += 15.5;
+    b1y += stepH + 2.2;
   });
 
   drawFooter(doc, currentPage, totalPages, false);
@@ -1453,22 +1525,24 @@ export async function downloadHilifeProposalPdf(
     doc.text(service.number, x, cardY + 6.5);
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10.5);
+    doc.setFontSize(10);
     setText(doc, C.ink);
-    doc.text(service.title, x + 7.5, cardY + 6.5);
+    const capTitleLine = doc.splitTextToSize(service.title, capColW - 8)[0];
+    doc.text(capTitleLine, x + 7.5, cardY + 6.5);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.4);
+    doc.setFontSize(8.2);
     setText(doc, C.mutedDark);
     const shortLines = doc.splitTextToSize(service.shortDescription, capColW).slice(0, 3);
-    doc.text(shortLines, x, cardY + 12.5, { lineHeightFactor: 1.4 });
+    doc.text(shortLines, x, cardY + 12, { lineHeightFactor: 1.32 });
 
     const topDeliv = service.deliverables[0];
     if (topDeliv) {
-      doc.setFontSize(7.6);
+      doc.setFontSize(7.5);
       setText(doc, [115, 115, 125]);
-      const delivLine = doc.splitTextToSize(`• ${topDeliv}`, capColW)[0];
-      doc.text(delivLine, x, cardY + 31.5);
+      const delivLines = doc.splitTextToSize(`• ${topDeliv}`, capColW).slice(0, 2);
+      const delivY = Math.max(cardY + 29, cardY + 12 + shortLines.length * 3.8 + 1.5);
+      doc.text(delivLines, x, delivY, { lineHeightFactor: 1.25 });
     }
   });
 
@@ -1531,58 +1605,65 @@ export async function downloadHilifeProposalPdf(
     HILIFE_PROPOSAL.referenceId,
   );
 
-  let fy = 36;
+  let fy = 35;
   PROJECTS.slice(0, 6).forEach((project) => {
+    const tagStr = `${project.category} · ${project.industry}`;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    const tagW = doc.getTextWidth(tagStr);
+
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10);
+    doc.setFontSize(9.8);
     setText(doc, C.ink);
-    doc.text(project.clientName, MARGIN, fy);
+    const clientLine = doc.splitTextToSize(project.clientName, CONTENT_W - tagW - 6)[0];
+    doc.text(clientLine, MARGIN, fy);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.2);
+    doc.setFontSize(8);
     setText(doc, C.orange);
-    doc.text(`${project.category} · ${project.industry}`, PAGE_W - MARGIN, fy, { align: 'right' });
+    doc.text(tagStr, PAGE_W - MARGIN, fy, { align: 'right' });
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.6);
+    doc.setFontSize(8.4);
     setText(doc, C.mutedDark);
     const projDesc = doc.splitTextToSize(project.description, CONTENT_W).slice(0, 2);
-    doc.text(projDesc, MARGIN, fy + 4.8, { lineHeightFactor: 1.4 });
+    doc.text(projDesc, MARGIN, fy + 4.5, { lineHeightFactor: 1.35 });
 
-    doc.setFontSize(7.6);
+    doc.setFontSize(7.5);
     setText(doc, [115, 115, 125]);
-    doc.text(
-      `Services: ${project.servicesProvided.join(' · ')}`,
-      MARGIN,
-      fy + 4.8 + projDesc.length * 4.2 + 1.5,
-    );
+    const svcLines = doc
+      .splitTextToSize(`Services: ${project.servicesProvided.join(' · ')}`, CONTENT_W)
+      .slice(0, 2);
+    const svcY = fy + 4.5 + projDesc.length * 3.8 + 1.5;
+    doc.text(svcLines, MARGIN, svcY, { lineHeightFactor: 1.25 });
 
-    fy += 22.5;
+    fy = svcY + svcLines.length * 3.3 + 4.2;
     setDraw(doc, C.hairline);
     doc.setLineWidth(0.25);
-    doc.line(MARGIN, fy - 4, PAGE_W - MARGIN, fy - 4);
+    doc.line(MARGIN, fy - 2.2, PAGE_W - MARGIN, fy - 2.2);
   });
 
   // Offices & Acceptance Block
-  const signY = 182;
+  const signY = Math.max(fy + 1, 182);
+  const signH = Math.min(90, 274 - signY);
   setFill(doc, C.black);
-  doc.roundedRect(MARGIN, signY, CONTENT_W, 90, 3.5, 3.5, 'F');
+  doc.roundedRect(MARGIN, signY, CONTENT_W, signH, 3.5, 3.5, 'F');
   setFill(doc, C.orange);
   doc.rect(MARGIN, signY, CONTENT_W, 2.2, 'F');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   setText(doc, C.orange);
-  doc.text('OFFICES & PROPOSAL ACCEPTANCE', MARGIN + 9, signY + 12);
+  doc.text('OFFICES & PROPOSAL ACCEPTANCE', MARGIN + 9, signY + 11.5);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(14);
+  doc.setFontSize(13.5);
   setText(doc, C.white);
-  doc.text(HILIFE_PROPOSAL.signature.motto, MARGIN + 9, signY + 21);
+  doc.text(HILIFE_PROPOSAL.signature.motto, MARGIN + 9, signY + 20);
 
   SITE_CONFIG.offices.forEach((office, idx) => {
     const ox = MARGIN + 9 + idx * 84;
-    const oy = signY + 32;
+    const oy = signY + 30;
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
@@ -1590,42 +1671,48 @@ export async function downloadHilifeProposalPdf(
     doc.text(`${office.city.toUpperCase()} OFFICE`, ox, oy);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9.2);
+    doc.setFontSize(9);
     setText(doc, C.white);
-    doc.text(office.address, ox, oy + 5.2);
+    const addrLine = doc.splitTextToSize(office.address, 78)[0];
+    doc.text(addrLine, ox, oy + 5);
 
     doc.setFontSize(8);
     setText(doc, C.mutedLight);
-    doc.text(`${office.region}, Nepal`, ox, oy + 10);
+    doc.text(`${office.region}, Nepal`, ox, oy + 9.8);
   });
 
+  const divY = signY + 46;
   setDraw(doc, C.darkRule);
-  doc.line(MARGIN + 9, signY + 49, PAGE_W - MARGIN - 9, signY + 49);
+  doc.line(MARGIN + 9, divY, PAGE_W - MARGIN - 9, divY);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.2);
+  doc.setFontSize(9);
   setText(doc, C.white);
-  doc.text(`WhatsApp Enquiries: ${SITE_CONFIG.whatsappDisplay}`, MARGIN + 9, signY + 57);
+  doc.text(`WhatsApp Enquiries: ${SITE_CONFIG.whatsappDisplay}`, MARGIN + 9, divY + 7.5);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
+  doc.setFontSize(8.3);
   setText(doc, C.mutedLight);
   doc.text(
     `Email: ${SITE_CONFIG.email}   ·   Web: ${HILIFE_PROPOSAL.signature.website}`,
     MARGIN + 9,
-    signY + 63,
+    divY + 13.5,
   );
 
   // Signature lines
+  const sigLineY = Math.min(signY + signH - 10, divY + 26);
   setDraw(doc, [95, 95, 102]);
-  doc.line(MARGIN + 9, signY + 78, MARGIN + 78, signY + 78);
-  doc.line(MARGIN + 94, signY + 78, PAGE_W - MARGIN - 9, signY + 78);
+  doc.line(MARGIN + 9, sigLineY, MARGIN + 78, sigLineY);
+  doc.line(MARGIN + 94, sigLineY, PAGE_W - MARGIN - 9, sigLineY);
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.2);
+  doc.setFontSize(7.1);
   setText(doc, C.mutedLight);
-  doc.text('FOR FUNMEDIA (AUTHORIZED SIGNATORY)', MARGIN + 9, signY + 83);
-  doc.text('FOR HILIFE FOODS (AUTHORIZED SIGNATORY)', MARGIN + 94, signY + 83);
+  doc.text('FOR FUNMEDIA (AUTHORIZED SIGNATORY)', MARGIN + 9, sigLineY + 5);
+  const clientSigLines = doc
+    .splitTextToSize('FOR HILIFE FOODS (AUTHORIZED SIGNATORY)', 75)
+    .slice(0, 2);
+  doc.text(clientSigLines, MARGIN + 94, sigLineY + 5, { lineHeightFactor: 1.2 });
 
   drawFooter(doc, currentPage, totalPages, false);
 

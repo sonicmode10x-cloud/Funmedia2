@@ -203,7 +203,19 @@
   <!-- Live SEO Blog Articles -->
   <url>
     <loc>https://www.funmedianp.com/blog/marketing-agency-in-kathmandu-2026-guide</loc>
-    <lastmod>2026-11-27</lastmod>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.funmedianp.com/blog/seo-guide-businesses-kathmandu-nepal</loc>
+    <lastmod>2026-12-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://www.funmedianp.com/blog/digital-marketing-cost-pricing-nepal-2026</loc>
+    <lastmod>2026-12-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>

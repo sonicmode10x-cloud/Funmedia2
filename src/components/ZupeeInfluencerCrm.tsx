@@ -1,0 +1,1640 @@
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  ArrowUpDown,
+  Check,
+  Download,
+  ExternalLink,
+  Pencil,
+  Plus,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  UserPlus,
+  Users,
+  X,
+} from 'lucide-react';
+import {
+  addBackupTag,
+  CAMPAIGN_STAGES,
+  CAMPAIGN_TARGETS,
+  CURATED_NEPAL_BACKUP_ROSTER,
+  CURATED_NEPAL_ROSTER,
+  createInfluencer,
+  deleteInfluencerRecord,
+  exportInfluencersCsv,
+  FIELD_LIMITS,
+  getMissingBackupCreators,
+  getMissingCuratedCreators,
+  INFLUENCER_TIERS,
+  isBackupCreator,
+  loadCuratedBackupRoster,
+  loadCuratedNepalRoster,
+  patchInfluencerDeliverables,
+  patchInfluencerWorkflow,
+  PAYMENT_STATUSES,
+  stripBackupTag,
+  subscribeToInfluencers,
+  TIER_CONFIG,
+  updateInfluencerFull,
+  validateInfluencerInput,
+  type CampaignStage,
+  type InfluencerTier,
+  type PaymentStatus,
+  type ZupeeInfluencerInput,
+  type ZupeeInfluencerRecord,
+} from '../services/zupeeInfluencerCrm';
+import { CrmErrorBoundary } from './CrmErrorBoundary';
+
+function formatNpr(amount: number): string {
+  return `NPR ${amount.toLocaleString('en-US')}`;
+}
+
+function formatCompact(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return String(n);
+}
+
+function createEmptyInput(): ZupeeInfluencerInput {
+  return {
+    name: '',
+    niche: 'Fitness & Sports',
+    city: 'Kathmandu',
+    tier: 'Micro',
+    followers: 15000,
+    instagramHandle: '',
+    facebookHandle: '',
+    tiktokHandle: '',
+    agreedFee: TIER_CONFIG.Micro.defaultFee,
+    stage: 'Shortlisted',
+    revisionsUsed: 0,
+    legalCleared: false,
+    igPublished: false,
+    fbPublished: false,
+    ttPublished: false,
+    igUrl: '',
+    fbUrl: '',
+    ttUrl: '',
+    views: 0,
+    impressions: 0,
+    reach: 0,
+    engagements: 0,
+    paymentStatus: 'Pending',
+    notes: '',
+  };
+}
+
+function stageTextColor(stage: CampaignStage): string {
+  switch (stage) {
+    case 'Published':
+    case 'Completed':
+      return 'text-[#15803D]';
+    case 'In Review':
+    case 'In Production':
+      return 'text-[#B45309]';
+    case 'Client Approved':
+    case 'Briefed':
+      return 'text-[#4C2BBF]';
+    default:
+      return 'text-[#524F62]';
+  }
+}
+
+function paymentTextColor(status: PaymentStatus): string {
+  switch (status) {
+    case 'Paid':
+      return 'text-[#15803D]';
+    case 'Partial':
+      return 'text-[#B45309]';
+    default:
+      return 'text-[#524F62]';
+  }
+}
+
+function ZupeeInfluencerCrmInner() {
+  const [records, setRecords] = useState<ZupeeInfluencerRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [fatalError, setFatalError] = useState<Error | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [seeding, setSeeding] = useState(false);
+
+  // Filters
+  const [searchQuery, setSearchQuery] = useState('');
+  const [rosterFilter, setRosterFilter] = useState<'ALL' | 'PRIMARY' | 'BACKUP'>('ALL');
+  const [tierFilter, setTierFilter] = useState<InfluencerTier | 'ALL'>('ALL');
+  const [stageFilter, setStageFilter] = useState<CampaignStage | 'ALL'>('ALL');
+  const [paymentFilter, setPaymentFilter] = useState<PaymentStatus | 'ALL'>('ALL');
+  const [onlyPendingLegal, setOnlyPendingLegal] = useState(false);
+
+  // Modal state
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingRecord, setEditingRecord] = useState<ZupeeInfluencerRecord | null>(null);
+  const [formData, setFormData] = useState<ZupeeInfluencerInput>(createEmptyInput());
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  // Two-step inline delete confirmation (no window.confirm)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [busyRowId, setBusyRowId] = useState<string | null>(null);
+
+  if (fatalError) {
+    throw fatalError;
+  }
+
+  const autoLoadedPrimaryRef = useRef(false);
+  const autoLoadedBackupRef = useRef(false);
+
+  useEffect(() => {
+    setLoading(true);
+    setActionError(null);
+
+    const unsubscribe = subscribeToInfluencers(
+      (items) => {
+        setRecords(items);
+        setLoading(false);
+
+        const missingPrimary = getMissingCuratedCreators(items);
+        const missingBackup = getMissingBackupCreators(items);
+
+        if (items.length === 0 && !autoLoadedPrimaryRef.current) {
+          autoLoadedPrimaryRef.current = true;
+          const alreadySeededPrimary =
+            typeof window !== 'undefined' &&
+            window.localStorage.getItem('zupee_nepal_30_roster_loaded') === '1';
+          if (!alreadySeededPrimary && missingPrimary.length > 0) {
+            setSeeding(true);
+            loadCuratedNepalRoster(items)
+              .then(() => {
+                if (typeof window !== 'undefined') {
+                  window.localStorage.setItem('zupee_nepal_30_roster_loaded', '1');
+                }
+              })
+              .catch((err) => {
+                setActionError(
+                  err instanceof Error ? err.message : 'Failed to load 30-creator roster.',
+                );
+              })
+              .finally(() => {
+                setSeeding(false);
+              });
+          }
+        } else if (!autoLoadedBackupRef.current && missingBackup.length > 0) {
+          autoLoadedBackupRef.current = true;
+          const alreadySeededBackup =
+            typeof window !== 'undefined' &&
+            window.localStorage.getItem('zupee_nepal_30_backup_loaded') === '1';
+          if (!alreadySeededBackup) {
+            setSeeding(true);
+            loadCuratedBackupRoster(items)
+              .then(() => {
+                if (typeof window !== 'undefined') {
+                  window.localStorage.setItem('zupee_nepal_30_backup_loaded', '1');
+                }
+              })
+              .catch((err) => {
+                setActionError(
+                  err instanceof Error ? err.message : 'Failed to load 30 backup creators.',
+                );
+              })
+              .finally(() => {
+                setSeeding(false);
+              });
+          }
+        }
+      },
+      (err) => {
+        setLoading(false);
+        setFatalError(err);
+      },
+    );
+
+    return unsubscribe;
+  }, []);
+
+  function openAddModal() {
+    setEditingRecord(null);
+    setFormData(createEmptyInput());
+    setFormError(null);
+    setModalOpen(true);
+  }
+
+  function openEditModal(record: ZupeeInfluencerRecord) {
+    setEditingRecord(record);
+    setFormData({
+      name: record.name,
+      niche: record.niche,
+      city: record.city,
+      tier: record.tier,
+      followers: record.followers,
+      instagramHandle: record.instagramHandle,
+      facebookHandle: record.facebookHandle,
+      tiktokHandle: record.tiktokHandle,
+      agreedFee: record.agreedFee,
+      stage: record.stage,
+      revisionsUsed: record.revisionsUsed,
+      legalCleared: record.legalCleared,
+      igPublished: record.igPublished,
+      fbPublished: record.fbPublished,
+      ttPublished: record.ttPublished,
+      igUrl: record.igUrl,
+      fbUrl: record.fbUrl,
+      ttUrl: record.ttUrl,
+      views: record.views,
+      impressions: record.impressions,
+      reach: record.reach,
+      engagements: record.engagements,
+      paymentStatus: record.paymentStatus,
+      notes: record.notes,
+    });
+    setFormError(null);
+    setModalOpen(true);
+  }
+
+  async function handleSaveForm(e: FormEvent) {
+    e.preventDefault();
+    if (saving) return;
+
+    const validationError = validateInfluencerInput(formData);
+    if (validationError) {
+      setFormError(validationError);
+      return;
+    }
+
+    setSaving(true);
+    setFormError(null);
+    setActionError(null);
+
+    try {
+      if (editingRecord) {
+        await updateInfluencerFull(editingRecord.id, formData);
+      } else {
+        await createInfluencer(formData);
+      }
+      setModalOpen(false);
+      setEditingRecord(null);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Failed to save creator record.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleQuickStage(record: ZupeeInfluencerRecord, nextStage: CampaignStage) {
+    if (record.stage === nextStage) return;
+    setBusyRowId(record.id);
+    setActionError(null);
+    try {
+      await patchInfluencerWorkflow(record.id, { stage: nextStage });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to update stage.');
+    } finally {
+      setBusyRowId(null);
+    }
+  }
+
+  async function handleQuickPayment(record: ZupeeInfluencerRecord, nextStatus: PaymentStatus) {
+    if (record.paymentStatus === nextStatus) return;
+    setBusyRowId(record.id);
+    setActionError(null);
+    try {
+      await patchInfluencerWorkflow(record.id, { paymentStatus: nextStatus });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to update payment status.');
+    } finally {
+      setBusyRowId(null);
+    }
+  }
+
+  async function handleToggleLegal(record: ZupeeInfluencerRecord) {
+    setBusyRowId(record.id);
+    setActionError(null);
+    try {
+      await patchInfluencerWorkflow(record.id, { legalCleared: !record.legalCleared });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to toggle legal clearance.');
+    } finally {
+      setBusyRowId(null);
+    }
+  }
+
+  async function handleTogglePlatform(
+    record: ZupeeInfluencerRecord,
+    platform: 'igPublished' | 'fbPublished' | 'ttPublished',
+  ) {
+    setBusyRowId(record.id);
+    setActionError(null);
+    try {
+      await patchInfluencerDeliverables(record.id, { [platform]: !record[platform] });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to toggle placement.');
+    } finally {
+      setBusyRowId(null);
+    }
+  }
+
+  async function handleConfirmDelete(id: string) {
+    setBusyRowId(id);
+    setActionError(null);
+    try {
+      await deleteInfluencerRecord(id);
+      setConfirmDeleteId(null);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to delete creator.');
+    } finally {
+      setBusyRowId(null);
+    }
+  }
+
+  const missingCuratedCount = useMemo(
+    () => getMissingCuratedCreators(records).length,
+    [records],
+  );
+
+  const missingBackupCount = useMemo(
+    () => getMissingBackupCreators(records).length,
+    [records],
+  );
+
+  async function handleLoadCuratedRoster() {
+    if (seeding) return;
+    setSeeding(true);
+    setActionError(null);
+    try {
+      await loadCuratedNepalRoster(records);
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('zupee_nepal_30_roster_loaded', '1');
+      }
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to load 30-creator roster.');
+    } finally {
+      setSeeding(false);
+    }
+  }
+
+  async function handleLoadBackupRoster() {
+    if (seeding) return;
+    setSeeding(true);
+    setActionError(null);
+    try {
+      await loadCuratedBackupRoster(records);
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('zupee_nepal_30_backup_loaded', '1');
+      }
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to load 30 backup creators.');
+    } finally {
+      setSeeding(false);
+    }
+  }
+
+  async function handleToggleBackupSlot(record: ZupeeInfluencerRecord) {
+    setBusyRowId(record.id);
+    setActionError(null);
+    try {
+      const nextNotes = isBackupCreator(record)
+        ? stripBackupTag(record.notes)
+        : addBackupTag(record.notes);
+      await patchInfluencerWorkflow(record.id, { notes: nextNotes });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Failed to switch roster slot.');
+    } finally {
+      setBusyRowId(null);
+    }
+  }
+
+  // Computed KPI Metrics (Primary creators count toward contract quota & NPR 280K cap; Backups tracked separately)
+  const stats = useMemo(() => {
+    const primaryRecords = records.filter((r) => !isBackupCreator(r));
+    const backupRecords = records.filter((r) => isBackupCreator(r));
+
+    const totalCreators = primaryRecords.length;
+    const backupCreators = backupRecords.length;
+    const allocatedFee = primaryRecords.reduce((sum, r) => sum + r.agreedFee, 0);
+    const backupFee = backupRecords.reduce((sum, r) => sum + r.agreedFee, 0);
+    const paidFee = primaryRecords
+      .filter((r) => r.paymentStatus === 'Paid')
+      .reduce((sum, r) => sum + r.agreedFee, 0);
+    const igLive = primaryRecords.filter((r) => r.igPublished).length;
+    const fbLive = primaryRecords.filter((r) => r.fbPublished).length;
+    const ttLive = primaryRecords.filter((r) => r.ttPublished).length;
+    const totalPlacements = igLive + fbLive + ttLive;
+    const totalViews = primaryRecords.reduce((sum, r) => sum + r.views, 0);
+    const totalImpressions = primaryRecords.reduce((sum, r) => sum + r.impressions, 0);
+    const totalReach = primaryRecords.reduce((sum, r) => sum + r.reach, 0);
+    const totalEngagements = primaryRecords.reduce((sum, r) => sum + r.engagements, 0);
+    const legalClearedCount = primaryRecords.filter((r) => r.legalCleared).length;
+    const approvedOrBeyond = primaryRecords.filter((r) => r.stage !== 'Shortlisted').length;
+    const avgEngagementRate =
+      totalImpressions > 0 ? (totalEngagements / totalImpressions) * 100 : 0;
+
+    const byTier = INFLUENCER_TIERS.map((tier) => {
+      const tierPrimary = primaryRecords.filter((r) => r.tier === tier);
+      const tierBackup = backupRecords.filter((r) => r.tier === tier);
+      return {
+        tier,
+        count: tierPrimary.length,
+        backupCount: tierBackup.length,
+        quota: TIER_CONFIG[tier].quota,
+        feeSum: tierPrimary.reduce((s, r) => s + r.agreedFee, 0),
+        budgetCap: TIER_CONFIG[tier].budgetCap,
+        range: TIER_CONFIG[tier].range,
+      };
+    });
+
+    return {
+      totalCreators,
+      backupCreators,
+      allocatedFee,
+      backupFee,
+      paidFee,
+      igLive,
+      fbLive,
+      ttLive,
+      totalPlacements,
+      totalViews,
+      totalImpressions,
+      totalReach,
+      totalEngagements,
+      legalClearedCount,
+      approvedOrBeyond,
+      avgEngagementRate,
+      byTier,
+    };
+  }, [records]);
+
+  const filteredRecords = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return records.filter((r) => {
+      const backup = isBackupCreator(r);
+      if (rosterFilter === 'PRIMARY' && backup) return false;
+      if (rosterFilter === 'BACKUP' && !backup) return false;
+      if (tierFilter !== 'ALL' && r.tier !== tierFilter) return false;
+      if (stageFilter !== 'ALL' && r.stage !== stageFilter) return false;
+      if (paymentFilter !== 'ALL' && r.paymentStatus !== paymentFilter) return false;
+      if (onlyPendingLegal && r.legalCleared) return false;
+      if (q) {
+        const hay = `${r.name} ${r.niche} ${r.city} ${r.instagramHandle} ${r.facebookHandle} ${r.tiktokHandle} ${r.notes}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [records, searchQuery, rosterFilter, tierFilter, stageFilter, paymentFilter, onlyPendingLegal]);
+
+  const hasActiveFilters =
+    searchQuery.trim() !== '' ||
+    rosterFilter !== 'ALL' ||
+    tierFilter !== 'ALL' ||
+    stageFilter !== 'ALL' ||
+    paymentFilter !== 'ALL' ||
+    onlyPendingLegal;
+
+  function resetFilters() {
+    setSearchQuery('');
+    setRosterFilter('ALL');
+    setTierFilter('ALL');
+    setStageFilter('ALL');
+    setPaymentFilter('ALL');
+    setOnlyPendingLegal(false);
+  }
+
+  return (
+    <section
+      id="section-crm"
+      className="scroll-mt-20 border-y border-[#110D24]/12 bg-[#F7F6FB] py-16 text-[#110D24] sm:py-20 print:hidden"
+    >
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        {/* CRM Header Bar */}
+        <div className="flex flex-wrap items-end justify-between gap-6 border-b border-[#110D24]/12 pb-6">
+          <div>
+            <p className="text-xs font-bold tracking-[0.18em] text-[#4C2BBF] uppercase">
+              Campaign Operations Workspace · Ref {CAMPAIGN_TARGETS.totalCreators}-Creator Roster
+            </p>
+            <h2 className="font-display mt-2 text-3xl font-extrabold tracking-tight text-[#110D24] uppercase [text-wrap:balance] sm:text-4xl">
+              Zupee Nepal Influencer Tracking CRM
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#524F62]">
+              Live Firestore tracker aligned with the 30-creator Nano-to-Mid-tier budget (NPR
+              280,000), 90 cross-platform placements, 2-round revision workflow, and Nepal legal
+              clearance gates.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            {missingCuratedCount > 0 && !loading && (
+              <button
+                type="button"
+                onClick={handleLoadCuratedRoster}
+                disabled={seeding}
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-[#4C2BBF]/30 bg-white px-4 py-2.5 text-xs font-bold tracking-wider text-[#4C2BBF] uppercase whitespace-nowrap shrink-0 transition-colors hover:bg-[#4C2BBF] hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <UserPlus className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {seeding
+                    ? 'Loading...'
+                    : missingCuratedCount === CURATED_NEPAL_ROSTER.length
+                      ? 'Load 30 Primary'
+                      : `Add ${missingCuratedCount} Primary`}
+                </span>
+              </button>
+            )}
+
+            {missingBackupCount > 0 && !loading && (
+              <button
+                type="button"
+                onClick={handleLoadBackupRoster}
+                disabled={seeding}
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-[#110D24]/20 bg-white px-4 py-2.5 text-xs font-bold tracking-wider text-[#110D24] uppercase whitespace-nowrap shrink-0 transition-colors hover:border-[#4C2BBF] hover:text-[#4C2BBF] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <UserPlus className="h-4 w-4" aria-hidden="true" />
+                <span>
+                  {seeding
+                    ? 'Loading...'
+                    : missingBackupCount === CURATED_NEPAL_BACKUP_ROSTER.length
+                      ? 'Load 30 Backups'
+                      : `Add ${missingBackupCount} Backups`}
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={openAddModal}
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-[#110D24] px-5 py-2.5 text-xs font-bold tracking-wider text-[#F5C400] uppercase whitespace-nowrap shrink-0 transition-colors hover:bg-[#4C2BBF] hover:text-white"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              <span>Add Creator</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => exportInfluencersCsv(records)}
+              disabled={records.length === 0}
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-[#110D24]/15 bg-white px-4 py-2.5 text-xs font-bold tracking-wider text-[#110D24] uppercase whitespace-nowrap shrink-0 transition-colors hover:border-[#4C2BBF] hover:text-[#4C2BBF] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              <span>Export CSV</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="mt-7 space-y-6">
+          {/* Open Public Workspace Summary Line */}
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#524F62]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-semibold text-[#110D24]">Public Live Workspace</span>
+              <span aria-hidden="true">·</span>
+              <span>No login or password required</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono tabular-nums">
+                {stats.legalClearedCount}/{stats.totalCreators} Legal Cleared
+              </span>
+            </div>
+          </div>
+
+            {actionError && (
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-[#DC2626]/25 bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]">
+                <span>{actionError}</span>
+                <button
+                  type="button"
+                  onClick={() => setActionError(null)}
+                  className="cursor-pointer text-[#991B1B] hover:text-[#110D24]"
+                  aria-label="Dismiss error"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+
+            {/* 4 Contract KPI Progress Cards */}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {/* KPI 1: Creators Rostered */}
+              <div className="rounded-xl border border-[#110D24]/12 bg-white p-5">
+                <div className="text-[11px] font-bold tracking-[0.12em] text-[#524F62] uppercase">
+                  Creators Rostered
+                </div>
+                <div className="mt-2 flex items-baseline gap-1.5 font-mono tabular-nums">
+                  <span className="text-2xl font-extrabold text-[#110D24]">
+                    {stats.totalCreators}
+                  </span>
+                  <span className="text-xs font-semibold text-[#524F62]">
+                    / {CAMPAIGN_TARGETS.totalCreators} primary
+                  </span>
+                </div>
+                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#110D24]/10">
+                  <div
+                    className="h-full rounded-full bg-[#4C2BBF]"
+                    style={{
+                      width: `${Math.min(100, (stats.totalCreators / CAMPAIGN_TARGETS.totalCreators) * 100)}%`,
+                    }}
+                  />
+                </div>
+                <div className="mt-2.5 text-xs text-[#524F62] tabular-nums">
+                  +{stats.backupCreators} backup ready · {stats.approvedOrBeyond} approved
+                </div>
+              </div>
+
+              {/* KPI 2: Creator Pool Allocation */}
+              <div className="rounded-xl border border-[#110D24]/12 bg-white p-5">
+                <div className="text-[11px] font-bold tracking-[0.12em] text-[#524F62] uppercase">
+                  Primary Budget Pool
+                </div>
+                <div className="mt-2 flex items-baseline gap-1.5 font-mono tabular-nums">
+                  <span
+                    className={`text-2xl font-extrabold ${
+                      stats.allocatedFee > CAMPAIGN_TARGETS.creatorPoolNpr
+                        ? 'text-[#DC2626]'
+                        : 'text-[#110D24]'
+                    }`}
+                  >
+                    {formatNpr(stats.allocatedFee)}
+                  </span>
+                </div>
+                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#110D24]/10">
+                  <div
+                    className={`h-full rounded-full ${
+                      stats.allocatedFee > CAMPAIGN_TARGETS.creatorPoolNpr
+                        ? 'bg-[#DC2626]'
+                        : 'bg-[#4C2BBF]'
+                    }`}
+                    style={{
+                      width: `${Math.min(100, (stats.allocatedFee / CAMPAIGN_TARGETS.creatorPoolNpr) * 100)}%`,
+                    }}
+                  />
+                </div>
+                <div className="mt-2.5 text-xs text-[#524F62] tabular-nums">
+                  Cap {formatNpr(CAMPAIGN_TARGETS.creatorPoolNpr)} · Paid {formatNpr(stats.paidFee)}
+                </div>
+              </div>
+
+              {/* KPI 3: Live Platform Placements */}
+              <div className="rounded-xl border border-[#110D24]/12 bg-white p-5">
+                <div className="text-[11px] font-bold tracking-[0.12em] text-[#524F62] uppercase">
+                  Live Placements
+                </div>
+                <div className="mt-2 flex items-baseline gap-1.5 font-mono tabular-nums">
+                  <span className="text-2xl font-extrabold text-[#110D24]">
+                    {stats.totalPlacements}
+                  </span>
+                  <span className="text-xs font-semibold text-[#524F62]">
+                    / {CAMPAIGN_TARGETS.totalPlacements} target
+                  </span>
+                </div>
+                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#110D24]/10">
+                  <div
+                    className="h-full rounded-full bg-[#15803D]"
+                    style={{
+                      width: `${Math.min(100, (stats.totalPlacements / CAMPAIGN_TARGETS.totalPlacements) * 100)}%`,
+                    }}
+                  />
+                </div>
+                <div className="mt-2.5 font-mono text-xs text-[#524F62] tabular-nums">
+                  IG {stats.igLive}/30 · FB {stats.fbLive}/30 · TT {stats.ttLive}/30
+                </div>
+              </div>
+
+              {/* KPI 4: Gross Impressions & Unique Reach */}
+              <div className="rounded-xl border border-[#F5C400]/40 bg-[#110D24] p-5 text-white">
+                <div className="text-[11px] font-bold tracking-[0.12em] text-[#F5C400] uppercase">
+                  Impressions vs. 450K Target
+                </div>
+                <div className="mt-2 flex items-baseline gap-1.5 font-mono tabular-nums">
+                  <span className="text-2xl font-extrabold text-white">
+                    {formatCompact(stats.totalImpressions)}
+                  </span>
+                  <span className="text-xs text-white/65">
+                    ({Math.round((stats.totalImpressions / CAMPAIGN_TARGETS.impressionsTarget) * 100)}
+                    %)
+                  </span>
+                </div>
+                <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
+                  <div
+                    className="h-full rounded-full bg-[#F5C400]"
+                    style={{
+                      width: `${Math.min(100, (stats.totalImpressions / CAMPAIGN_TARGETS.impressionsTarget) * 100)}%`,
+                    }}
+                  />
+                </div>
+                <div className="mt-2.5 font-mono text-xs text-white/75 tabular-nums">
+                  Reach {formatCompact(stats.totalReach)} · ER {stats.avgEngagementRate.toFixed(1)}%
+                </div>
+              </div>
+            </div>
+
+            {/* Interactive 4-Tier Quota Filter Strip */}
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {stats.byTier.map((t) => {
+                const active = tierFilter === t.tier;
+                const overQuota = t.count > t.quota;
+                return (
+                  <button
+                    key={t.tier}
+                    type="button"
+                    onClick={() => setTierFilter(active ? 'ALL' : t.tier)}
+                    className={`cursor-pointer rounded-xl border p-4 text-left transition-colors ${
+                      active
+                        ? 'border-[#4C2BBF] bg-[#110D24] text-white'
+                        : 'border-[#110D24]/12 bg-white text-[#110D24] hover:border-[#4C2BBF]/50'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                      <span className="font-display text-sm font-extrabold">{t.tier}</span>
+                      <span
+                        className={`shrink-0 font-mono text-xs tabular-nums ${
+                          active ? 'text-[#F5C400]' : 'text-[#524F62]'
+                        }`}
+                      >
+                        {t.range}
+                      </span>
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 font-mono text-xs tabular-nums">
+                      <span
+                        className={
+                          overQuota
+                            ? 'font-bold text-[#DC2626]'
+                            : active
+                              ? 'font-bold text-white'
+                              : 'font-bold text-[#4C2BBF]'
+                        }
+                      >
+                        {t.count}/{t.quota} primary
+                        {t.backupCount > 0 ? ` · +${t.backupCount} bkp` : ''}
+                      </span>
+                      <span className={`shrink-0 ${active ? 'text-white/75' : 'text-[#524F62]'}`}>
+                        {formatNpr(t.feeSum)} / {(t.budgetCap / 1000).toFixed(0)}K
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Search & Filter Toolbar */}
+            <div className="flex flex-col gap-3 rounded-xl border border-[#110D24]/12 bg-white p-4">
+              <div className="flex flex-wrap items-center gap-3">
+                {/* Roster Slot Switcher: All / Primary / Backup */}
+                <div
+                  role="group"
+                  aria-label="Filter by roster slot"
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#F7F6FB] p-1"
+                >
+                  {(
+                    [
+                      { key: 'ALL', label: `All (${records.length})` },
+                      { key: 'PRIMARY', label: `Primary (${stats.totalCreators})` },
+                      { key: 'BACKUP', label: `Backup (${stats.backupCreators})` },
+                    ] as const
+                  ).map((slot) => (
+                    <button
+                      key={slot.key}
+                      type="button"
+                      onClick={() => setRosterFilter(slot.key)}
+                      className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors tabular-nums ${
+                        rosterFilter === slot.key
+                          ? 'bg-[#110D24] text-[#F5C400]'
+                          : 'text-[#524F62] hover:text-[#110D24]'
+                      }`}
+                    >
+                      {slot.label}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="relative min-w-[220px] flex-1">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#524F62]"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search creator, handle, city, or niche..."
+                    aria-label="Search influencers"
+                    className="min-h-[40px] w-full rounded-lg border border-[#110D24]/15 bg-[#F7F6FB] py-2 pr-3 pl-9 text-sm text-[#110D24] placeholder:text-[#524F62]/70 focus:border-[#4C2BBF] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <select
+                  value={paymentFilter}
+                  onChange={(e) => setPaymentFilter(e.target.value as PaymentStatus | 'ALL')}
+                  aria-label="Filter by payment status"
+                  className="min-h-[40px] cursor-pointer rounded-lg border border-[#110D24]/15 bg-[#F7F6FB] px-3 py-2 text-xs font-semibold text-[#110D24] focus:border-[#4C2BBF] focus:outline-none"
+                >
+                  <option value="ALL">All Payouts</option>
+                  {PAYMENT_STATUSES.map((ps) => (
+                    <option key={ps} value={ps}>
+                      Payout: {ps}
+                    </option>
+                  ))}
+                </select>
+
+                <button
+                  type="button"
+                  onClick={() => setOnlyPendingLegal((prev) => !prev)}
+                  className={`min-h-[40px] cursor-pointer rounded-lg border px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    onlyPendingLegal
+                      ? 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]'
+                      : 'border-[#110D24]/15 bg-[#F7F6FB] text-[#524F62] hover:text-[#110D24]'
+                  }`}
+                >
+                  Needs Legal Clearance
+                </button>
+
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="min-h-[40px] cursor-pointer px-2 text-xs font-semibold text-[#4C2BBF] whitespace-nowrap shrink-0 hover:underline"
+                  >
+                    Reset Filters
+                  </button>
+                )}
+              </div>
+
+              {/* Segmented Stage Filter Buttons */}
+              <div
+                role="group"
+                aria-label="Filter by campaign stage"
+                className="flex flex-wrap items-center gap-1 rounded-lg bg-[#F7F6FB] p-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => setStageFilter('ALL')}
+                  className={`cursor-pointer rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    stageFilter === 'ALL'
+                      ? 'bg-[#110D24] text-[#F5C400]'
+                      : 'text-[#524F62] hover:text-[#110D24]'
+                  }`}
+                >
+                  All Stages ({records.length})
+                </button>
+                {CAMPAIGN_STAGES.map((stage) => {
+                  const count = records.filter((r) => r.stage === stage).length;
+                  return (
+                    <button
+                      key={stage}
+                      type="button"
+                      onClick={() => setStageFilter(stage)}
+                      className={`cursor-pointer rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors tabular-nums ${
+                        stageFilter === stage
+                          ? 'bg-[#110D24] text-[#F5C400]'
+                          : 'text-[#524F62] hover:text-[#110D24]'
+                      }`}
+                    >
+                      {stage} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Data Table / Loading / Empty States */}
+            <div className="overflow-hidden rounded-2xl border border-[#110D24]/12 bg-white">
+              {loading ? (
+                <div className="divide-y divide-[#110D24]/8 p-5">
+                  {[0, 1, 2, 3].map((row) => (
+                    <div key={row} className="flex items-center justify-between gap-4 py-3.5">
+                      <div className="space-y-2">
+                        <div className="h-3.5 w-40 animate-pulse rounded bg-[#110D24]/10" />
+                        <div className="h-2.5 w-28 animate-pulse rounded bg-[#110D24]/8" />
+                      </div>
+                      <div className="h-3.5 w-24 animate-pulse rounded bg-[#110D24]/8" />
+                      <div className="h-3.5 w-20 animate-pulse rounded bg-[#110D24]/8" />
+                    </div>
+                  ))}
+                </div>
+              ) : records.length === 0 ? (
+                <div className="px-6 py-14 text-center">
+                  <Users
+                    className="mx-auto h-9 w-9 text-[#4C2BBF]/70"
+                    aria-hidden="true"
+                  />
+                  <h3 className="font-display mt-3 text-xl font-extrabold text-[#110D24]">
+                    No Creators Tracked Yet
+                  </h3>
+                  <p className="mx-auto mt-2 max-w-md text-sm text-[#524F62]">
+                    Load all 30 researched Nepal sports, fitness, and active-lifestyle creators
+                    matched to the exact Nano-to-Mid-tier contract quotas (NPR 280,000), or add a
+                    creator manually.
+                  </p>
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                    <button
+                      type="button"
+                      onClick={handleLoadCuratedRoster}
+                      disabled={seeding}
+                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-[#110D24] px-5 py-2.5 text-xs font-bold tracking-wider text-[#F5C400] uppercase whitespace-nowrap shrink-0 transition-colors hover:bg-[#4C2BBF] hover:text-white disabled:opacity-60"
+                    >
+                      <UserPlus className="h-4 w-4" aria-hidden="true" />
+                      <span>
+                        {seeding
+                          ? 'Loading 30 Creators...'
+                          : `Load All ${CURATED_NEPAL_ROSTER.length} Nepal Influencers`}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={openAddModal}
+                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-[#110D24]/15 bg-[#F7F6FB] px-5 py-2.5 text-xs font-bold tracking-wider text-[#110D24] uppercase whitespace-nowrap shrink-0 transition-colors hover:border-[#4C2BBF] hover:text-[#4C2BBF]"
+                    >
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      <span>Add Creator Manually</span>
+                    </button>
+                  </div>
+                </div>
+              ) : filteredRecords.length === 0 ? (
+                <div className="px-6 py-12 text-center">
+                  <p className="text-sm font-semibold text-[#110D24]">
+                    No creators match your current filters.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="mt-3 cursor-pointer text-xs font-bold text-[#4C2BBF] uppercase hover:underline"
+                  >
+                    Reset all filters
+                  </button>
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[960px] text-left text-sm">
+                    <thead className="border-b border-[#110D24]/12 bg-[#110D24] text-[11px] font-bold tracking-wider text-[#F5C400] uppercase">
+                      <tr>
+                        <th className="px-4 py-3">Creator &amp; Handles</th>
+                        <th className="px-4 py-3">Tier &amp; Followers</th>
+                        <th className="px-4 py-3">Workflow Stage</th>
+                        <th className="px-4 py-3">Compliance &amp; QC</th>
+                        <th className="px-4 py-3">Placements (IG · FB · TT)</th>
+                        <th className="px-4 py-3 text-right">Performance</th>
+                        <th className="px-4 py-3 text-right">Fee &amp; Payout</th>
+                        <th className="px-4 py-3 text-right">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#110D24]/8">
+                      {filteredRecords.map((r) => {
+                        const isLocked = false;
+                        const isBusy = busyRowId === r.id;
+                        const liveCount =
+                          (r.igPublished ? 1 : 0) +
+                          (r.fbPublished ? 1 : 0) +
+                          (r.ttPublished ? 1 : 0);
+
+                        const isBackup = isBackupCreator(r);
+
+                        return (
+                          <tr
+                            key={r.id}
+                            className={`align-top transition-colors hover:bg-[#F7F6FB]/80 ${
+                              isBackup ? 'bg-[#F7F6FB]/45' : ''
+                            }`}
+                          >
+                            {/* Creator & Handles */}
+                            <td className="px-4 py-3.5">
+                              <div className="flex flex-wrap items-baseline gap-2">
+                                <span className="font-semibold text-[#110D24]">{r.name}</span>
+                                {isBackup && (
+                                  <span className="font-mono text-[10px] font-bold tracking-wider text-[#B45309] uppercase">
+                                    Backup
+                                  </span>
+                                )}
+                              </div>
+                              <div className="mt-0.5 text-xs text-[#524F62]">
+                                {r.niche} · {r.city}
+                              </div>
+                              <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[11px] text-[#524F62]">
+                                {r.instagramHandle && (
+                                  <a
+                                    href={`https://www.instagram.com/${r.instagramHandle.replace(/^@+/, '')}/`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1 text-[#4C2BBF] hover:underline"
+                                  >
+                                    <span>IG: {r.instagramHandle}</span>
+                                    <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+                                  </a>
+                                )}
+                                {r.tiktokHandle && <span>TT: {r.tiktokHandle}</span>}
+                              </div>
+                            </td>
+
+                            {/* Tier & Followers */}
+                            <td className="px-4 py-3.5">
+                              <div className="text-xs font-bold text-[#4C2BBF]">{r.tier}</div>
+                              <div className="mt-0.5 font-mono text-xs text-[#110D24] tabular-nums">
+                                {r.followers.toLocaleString('en-US')} followers
+                              </div>
+                            </td>
+
+                            {/* Workflow Stage */}
+                            <td className="px-4 py-3.5">
+                              <select
+                                value={r.stage}
+                                disabled={isLocked || isBusy}
+                                onChange={(e) =>
+                                  handleQuickStage(r, e.target.value as CampaignStage)
+                                }
+                                aria-label={`Stage for ${r.name}`}
+                                className={`cursor-pointer rounded-md border border-[#110D24]/15 bg-white px-2.5 py-1.5 text-xs font-bold focus:border-[#4C2BBF] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${stageTextColor(r.stage)}`}
+                              >
+                                {CAMPAIGN_STAGES.map((st) => (
+                                  <option key={st} value={st} className="text-[#110D24]">
+                                    {st}
+                                  </option>
+                                ))}
+                              </select>
+                              {isLocked && (
+                                <div className="mt-1 text-[11px] text-[#524F62]">
+                                  Finalized (Admin lock)
+                                </div>
+                              )}
+                            </td>
+
+                            {/* Compliance & QC */}
+                            <td className="px-4 py-3.5">
+                              <button
+                                type="button"
+                                disabled={isLocked || isBusy}
+                                onClick={() => handleToggleLegal(r)}
+                                className={`inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60 ${
+                                  r.legalCleared
+                                    ? 'text-[#15803D] hover:text-[#110D24]'
+                                    : 'text-[#DC2626] hover:text-[#110D24]'
+                                }`}
+                              >
+                                {r.legalCleared ? (
+                                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                                ) : (
+                                  <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+                                )}
+                                <span>{r.legalCleared ? 'Legal Cleared' : 'Clearance Pending'}</span>
+                              </button>
+                              <div
+                                className={`mt-1 font-mono text-[11px] tabular-nums ${
+                                  r.revisionsUsed > CAMPAIGN_TARGETS.includedRevisions
+                                    ? 'font-bold text-[#DC2626]'
+                                    : 'text-[#524F62]'
+                                }`}
+                              >
+                                Revisions: {r.revisionsUsed}/{CAMPAIGN_TARGETS.includedRevisions}{' '}
+                                {r.revisionsUsed > CAMPAIGN_TARGETS.includedRevisions
+                                  ? '(Extra)'
+                                  : 'incl.'}
+                              </div>
+                            </td>
+
+                            {/* Platform Placements */}
+                            <td className="px-4 py-3.5">
+                              <div className="flex items-center gap-1.5">
+                                {(
+                                  [
+                                    { key: 'igPublished', label: 'IG', url: r.igUrl },
+                                    { key: 'fbPublished', label: 'FB', url: r.fbUrl },
+                                    { key: 'ttPublished', label: 'TT', url: r.ttUrl },
+                                  ] as const
+                                ).map((p) => {
+                                  const live = r[p.key];
+                                  return (
+                                    <div key={p.key} className="inline-flex items-center gap-0.5">
+                                      <button
+                                        type="button"
+                                        disabled={isLocked || isBusy}
+                                        onClick={() => handleTogglePlatform(r, p.key)}
+                                        title={`Toggle ${p.label} published status`}
+                                        className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded border px-2 font-mono text-[11px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                                          live
+                                            ? 'border-[#15803D] bg-[#15803D] text-white'
+                                            : 'border-[#110D24]/15 bg-[#F7F6FB] text-[#524F62] hover:border-[#4C2BBF]'
+                                        }`}
+                                      >
+                                        {live && <Check className="h-3 w-3" aria-hidden="true" />}
+                                        <span>{p.label}</span>
+                                      </button>
+                                      {p.url && (
+                                        <a
+                                          href={p.url}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          aria-label={`Open ${r.name} ${p.label} link`}
+                                          className="p-0.5 text-[#4C2BBF] hover:text-[#110D24]"
+                                        >
+                                          <ExternalLink className="h-3 w-3" />
+                                        </a>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                              <div className="mt-1 font-mono text-[11px] text-[#524F62] tabular-nums">
+                                {liveCount}/3 placements live
+                              </div>
+                            </td>
+
+                            {/* Performance */}
+                            <td className="px-4 py-3.5 text-right font-mono text-xs tabular-nums">
+                              <div className="font-bold text-[#110D24]">
+                                {formatCompact(r.impressions)} imp
+                              </div>
+                              <div className="mt-0.5 text-[11px] text-[#524F62]">
+                                {formatCompact(r.views)} views · {formatCompact(r.reach)} reach
+                              </div>
+                            </td>
+
+                            {/* Fee & Payout */}
+                            <td className="px-4 py-3.5 text-right">
+                              <div className="font-mono text-xs font-bold text-[#110D24] tabular-nums">
+                                {formatNpr(r.agreedFee)}
+                              </div>
+                              <select
+                                value={r.paymentStatus}
+                                disabled={isLocked || isBusy}
+                                onChange={(e) =>
+                                  handleQuickPayment(r, e.target.value as PaymentStatus)
+                                }
+                                aria-label={`Payout status for ${r.name}`}
+                                className={`mt-1 cursor-pointer rounded border border-[#110D24]/12 bg-white px-2 py-0.5 text-[11px] font-bold focus:border-[#4C2BBF] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${paymentTextColor(r.paymentStatus)}`}
+                              >
+                                {PAYMENT_STATUSES.map((ps) => (
+                                  <option key={ps} value={ps} className="text-[#110D24]">
+                                    {ps}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+
+                            {/* Actions */}
+                            <td className="px-4 py-3.5 text-right">
+                              {confirmDeleteId === r.id ? (
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => handleConfirmDelete(r.id)}
+                                    className="cursor-pointer rounded bg-[#DC2626] px-2.5 py-1 text-[11px] font-bold text-white hover:bg-[#B91C1C]"
+                                  >
+                                    Confirm
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmDeleteId(null)}
+                                    className="cursor-pointer rounded border border-[#110D24]/15 px-2 py-1 text-[11px] font-semibold text-[#524F62] hover:text-[#110D24]"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              ) : (
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    disabled={isLocked || isBusy}
+                                    onClick={() => handleToggleBackupSlot(r)}
+                                    title={
+                                      isBackup
+                                        ? 'Promote backup to Primary roster'
+                                        : 'Move to Backup roster'
+                                    }
+                                    aria-label={
+                                      isBackup
+                                        ? `Promote ${r.name} to Primary`
+                                        : `Move ${r.name} to Backup`
+                                    }
+                                    className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-md border border-[#110D24]/15 bg-white px-2 text-[11px] font-bold text-[#524F62] whitespace-nowrap transition-colors hover:border-[#4C2BBF] hover:text-[#4C2BBF] disabled:cursor-not-allowed disabled:opacity-45"
+                                  >
+                                    <ArrowUpDown className="h-3 w-3" aria-hidden="true" />
+                                    <span>{isBackup ? 'Promote' : 'Backup'}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isLocked}
+                                    onClick={() => openEditModal(r)}
+                                    aria-label={`Edit ${r.name}`}
+                                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[#110D24]/15 bg-white text-[#110D24] transition-colors hover:border-[#4C2BBF] hover:text-[#4C2BBF] disabled:cursor-not-allowed disabled:opacity-45"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={isLocked}
+                                    onClick={() => setConfirmDeleteId(r.id)}
+                                    aria-label={`Delete ${r.name}`}
+                                    className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[#110D24]/15 bg-white text-[#524F62] transition-colors hover:border-[#DC2626] hover:text-[#DC2626] disabled:cursor-not-allowed disabled:opacity-45"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+      </div>
+
+      {/* Add / Edit Creator Modal */}
+      {modalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="crm-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#110D24]/70 p-4 backdrop-blur-xs"
+        >
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#110D24]/15 bg-white shadow-xl">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-[#110D24]/12 bg-[#110D24] px-6 py-4 text-white">
+              <div>
+                <div className="font-mono text-[11px] font-bold tracking-wider text-[#F5C400] uppercase">
+                  Zupee Nepal Influencer CRM
+                </div>
+                <h3 id="crm-modal-title" className="font-display text-lg font-extrabold">
+                  {editingRecord ? `Edit Creator — ${editingRecord.name}` : 'Add New Creator'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                aria-label="Close modal"
+                className="cursor-pointer rounded-lg p-1.5 text-white/70 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveForm} className="space-y-6 p-6">
+              {formError && (
+                <div className="rounded-lg border border-[#DC2626]/25 bg-[#FEF2F2] px-4 py-3 text-xs font-semibold text-[#991B1B]">
+                  {formError}
+                </div>
+              )}
+
+              {/* Profile Section */}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-[#110D24]">
+                    Creator Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    minLength={FIELD_LIMITS.nameMin}
+                    maxLength={FIELD_LIMITS.nameMax}
+                    value={formData.name}
+                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    placeholder="e.g., Aarav Gurung"
+                    className="mt-1.5 w-full rounded-lg border border-[#110D24]/15 px-3.5 py-2 text-sm text-[#110D24] focus:border-[#4C2BBF] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#110D24]">
+                    Content Niche *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={FIELD_LIMITS.nicheMax}
+                    value={formData.niche}
+                    onChange={(e) => setFormData({ ...formData, niche: e.target.value })}
+                    placeholder="Fitness, Sports, Lifestyle"
+                    className="mt-1.5 w-full rounded-lg border border-[#110D24]/15 px-3.5 py-2 text-sm text-[#110D24] focus:border-[#4C2BBF] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#110D24]">City *</label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={FIELD_LIMITS.cityMax}
+                    value={formData.city}
+                    onChange={(e) => setFormData({ ...formData, city: e.target.value })}
+                    placeholder="Kathmandu, Pokhara..."
+                    className="mt-1.5 w-full rounded-lg border border-[#110D24]/15 px-3.5 py-2 text-sm text-[#110D24] focus:border-[#4C2BBF] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#110D24]">
+                    Contract Tier *
+                  </label>
+                  <select
+                    value={formData.tier}
+                    onChange={(e) => {
+                      const nextTier = e.target.value as InfluencerTier;
+                      setFormData({
+                        ...formData,
+                        tier: nextTier,
+                        agreedFee: editingRecord
+                          ? formData.agreedFee
+                          : TIER_CONFIG[nextTier].defaultFee,
+                      });
+                    }}
+                    className="mt-1.5 w-full rounded-lg border border-[#110D24]/15 bg-white px-3.5 py-2 text-sm text-[#110D24] focus:border-[#4C2BBF] focus:outline-none"
+                  >
+                    {INFLUENCER_TIERS.map((t) => (
+                      <option key={t} value={t}>
+                        {t} ({TIER_CONFIG[t].range} · Std NPR{' '}
+                        {TIER_CONFIG[t].defaultFee.toLocaleString('en-US')})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#110D24]">Followers</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={FIELD_LIMITS.maxMetric}
+                    value={formData.followers}
+                    onChange={(e) =>
+                      setFormData({ ...formData, followers: Number(e.target.value) || 0 })
+                    }
+                    className="mt-1.5 w-full rounded-lg border border-[#110D24]/15 px-3.5 py-2 font-mono text-sm text-[#110D24] tabular-nums focus:border-[#4C2BBF] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#110D24]">
+                    Agreed Fee (NPR)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={FIELD_LIMITS.maxFee}
+                    value={formData.agreedFee}
+                    onChange={(e) =>
+                      setFormData({ ...formData, agreedFee: Number(e.target.value) || 0 })
+                    }
+                    className="mt-1.5 w-full rounded-lg border border-[#110D24]/15 px-3.5 py-2 font-mono text-sm text-[#110D24] tabular-nums focus:border-[#4C2BBF] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-[#110D24]">Payment Status</label>
+                  <select
+                    value={formData.paymentStatus}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        paymentStatus: e.target.value as PaymentStatus,
+                      })
+                    }
+                    className="mt-1.5 w-full rounded-lg border border-[#110D24]/15 bg-white px-3.5 py-2 text-sm text-[#110D24] focus:border-[#4C2BBF] focus:outline-none"
+                  >
+                    {PAYMENT_STATUSES.map((ps) => (
+                      <option key={ps} value={ps}>
+                        {ps}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Social Handles */}
+              <div className="border-t border-[#110D24]/10 pt-5">
+                <div className="text-xs font-bold tracking-wider text-[#4C2BBF] uppercase">
+                  Social Handles
+                </div>
+                <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#524F62]">Instagram</label>
+                    <input
+                      type="text"
+                      maxLength={FIELD_LIMITS.handleMax}
+                      value={formData.instagramHandle}
+                      onChange={(e) =>
+                        setFormData({ ...formData, instagramHandle: e.target.value })
+                      }
+                      placeholder="@handle"
+                      className="mt-1 w-full rounded-lg border border-[#110D24]/15 px-3 py-2 font-mono text-xs text-[#110D24] focus:border-[#4C2BBF] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#524F62]">Facebook</label>
+                    <input
+                      type="text"
+                      maxLength={FIELD_LIMITS.handleMax}
+                      value={formData.facebookHandle}
+                      onChange={(e) =>
+                        setFormData({ ...formData, facebookHandle: e.target.value })
+                      }
+                      placeholder="fb.com/page"
+                      className="mt-1 w-full rounded-lg border border-[#110D24]/15 px-3 py-2 font-mono text-xs text-[#110D24] focus:border-[#4C2BBF] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#524F62]">TikTok</label>
+                    <input
+                      type="text"
+                      maxLength={FIELD_LIMITS.handleMax}
+                      value={formData.tiktokHandle}
+                      onChange={(e) => setFormData({ ...formData, tiktokHandle: e.target.value })}
+                      placeholder="@handle"
+                      className="mt-1 w-full rounded-lg border border-[#110D24]/15 px-3 py-2 font-mono text-xs text-[#110D24] focus:border-[#4C2BBF] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Workflow, Legal & Revisions */}
+              <div className="border-t border-[#110D24]/10 pt-5">
+                <div className="text-xs font-bold tracking-wider text-[#4C2BBF] uppercase">
+                  Workflow, Revisions &amp; Nepal Compliance
+                </div>
+                <div className="mt-3 grid gap-4 sm:grid-cols-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#524F62]">Stage</label>
+                    <select
+                      value={formData.stage}
+                      onChange={(e) =>
+                        setFormData({ ...formData, stage: e.target.value as CampaignStage })
+                      }
+                      className="mt-1 w-full rounded-lg border border-[#110D24]/15 bg-white px-3 py-2 text-xs font-semibold text-[#110D24] focus:border-[#4C2BBF] focus:outline-none"
+                    >
+                      {CAMPAIGN_STAGES.map((st) => (
+                        <option key={st} value={st}>
+                          {st}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-[#524F62]">
+                      Revisions Used (2 incl.)
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={FIELD_LIMITS.maxRevisions}
+                      value={formData.revisionsUsed}
+                      onChange={(e) =>
+                        setFormData({
+                          ...formData,
+                          revisionsUsed: Number(e.target.value) || 0,
+                        })
+                      }
+                      className="mt-1 w-full rounded-lg border border-[#110D24]/15 px-3 py-2 font-mono text-xs text-[#110D24] tabular-nums focus:border-[#4C2BBF] focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="flex items-end pb-1.5">
+                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#110D24]">
+                      <input
+                        type="checkbox"
+                        checked={formData.legalCleared}
+                        onChange={(e) =>
+                          setFormData({ ...formData, legalCleared: e.target.checked })
+                        }
+                        className="h-4 w-4 rounded border-[#110D24]/30 accent-[#4C2BBF]"
+                      />
+                      <span>Legal Clearance Verified</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              {/* Platform Deliverables & URLs */}
+              <div className="border-t border-[#110D24]/10 pt-5">
+                <div className="text-xs font-bold tracking-wider text-[#4C2BBF] uppercase">
+                  Published Placements &amp; Live Links
+                </div>
+                <div className="mt-3 space-y-3">
+                  {(
+                    [
+                      {
+                        pubKey: 'igPublished',
+                        urlKey: 'igUrl',
+                        label: 'Instagram Reel',
+                        placeholder: 'https://instagram.com/reel/...',
+                      },
+                      {
+                        pubKey: 'fbPublished',
+                        urlKey: 'fbUrl',
+                        label: 'Facebook Reel',
+                        placeholder: 'https://facebook.com/reel/...',
+                      },
+                      {
+                        pubKey: 'ttPublished',
+                        urlKey: 'ttUrl',
+                        label: 'TikTok Video',
+                        placeholder: 'https://tiktok.com/@.../video/...',
+                      },
+                    ] as const
+                  ).map((p) => (
+                    <div key={p.pubKey} className="grid gap-2 sm:grid-cols-12 sm:items-center">
+                      <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#110D24] sm:col-span-4">
+                        <input
+                          type="checkbox"
+                          checked={formData[p.pubKey]}
+                          onChange={(e) =>
+                            setFormData({ ...formData, [p.pubKey]: e.target.checked })
+                          }
+                          className="h-4 w-4 rounded border-[#110D24]/30 accent-[#15803D]"
+                        />
+                        <span>{p.label} Live</span>
+                      </label>
+                      <input
+                        type="url"
+                        maxLength={FIELD_LIMITS.urlMax}
+                        value={formData[p.urlKey]}
+                        onChange={(e) => setFormData({ ...formData, [p.urlKey]: e.target.value })}
+                        placeholder={p.placeholder}
+                        className="w-full rounded-lg border border-[#110D24]/15 px-3 py-1.5 font-mono text-xs text-[#110D24] focus:border-[#4C2BBF] focus:outline-none sm:col-span-8"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Performance Reporting Metrics */}
+              <div className="border-t border-[#110D24]/10 pt-5">
+                <div className="text-xs font-bold tracking-wider text-[#4C2BBF] uppercase">
+                  Performance Reporting Metrics
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {(
+                    [
+                      ['views', 'Video Views'],
+                      ['impressions', 'Impressions'],
+                      ['reach', 'Unique Reach'],
+                      ['engagements', 'Engagements'],
+                    ] as const
+                  ).map(([key, label]) => (
+                    <div key={key}>
+                      <label className="block text-xs font-semibold text-[#524F62]">{label}</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={FIELD_LIMITS.maxMetric}
+                        value={formData[key]}
+                        onChange={(e) =>
+                          setFormData({ ...formData, [key]: Number(e.target.value) || 0 })
+                        }
+                        className="mt-1 w-full rounded-lg border border-[#110D24]/15 px-3 py-2 font-mono text-xs text-[#110D24] tabular-nums focus:border-[#4C2BBF] focus:outline-none"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Notes */}
+              <div className="border-t border-[#110D24]/10 pt-5">
+                <div className="flex items-center justify-between">
+                  <label className="block text-xs font-bold text-[#110D24]">
+                    Coordinator &amp; Client Feedback Notes
+                  </label>
+                  <span className="font-mono text-[11px] text-[#524F62] tabular-nums">
+                    {formData.notes.length}/{FIELD_LIMITS.notesMax}
+                  </span>
+                </div>
+                <textarea
+                  rows={3}
+                  maxLength={FIELD_LIMITS.notesMax}
+                  value={formData.notes}
+                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                  placeholder="Briefing notes, client feedback dates, shoot timeline..."
+                  className="mt-1.5 w-full rounded-lg border border-[#110D24]/15 px-3.5 py-2 text-sm text-[#110D24] focus:border-[#4C2BBF] focus:outline-none"
+                />
+              </div>
+
+              {/* Form Actions */}
+              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-[#110D24]/10 pt-5">
+                <button
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  className="min-h-[42px] cursor-pointer rounded-lg border border-[#110D24]/15 px-5 py-2 text-xs font-bold text-[#524F62] uppercase hover:text-[#110D24]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="min-h-[42px] cursor-pointer rounded-lg bg-[#110D24] px-6 py-2 text-xs font-bold tracking-wider text-[#F5C400] uppercase transition-colors hover:bg-[#4C2BBF] hover:text-white disabled:opacity-65"
+                >
+                  {saving
+                    ? 'Saving...'
+                    : editingRecord
+                      ? 'Save Changes'
+                      : 'Add Creator to CRM'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export function ZupeeInfluencerCrm() {
+  return (
+    <CrmErrorBoundary>
+      <ZupeeInfluencerCrmInner />
+    </CrmErrorBoundary>
+  );
+}

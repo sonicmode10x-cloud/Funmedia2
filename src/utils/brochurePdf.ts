@@ -276,9 +276,10 @@ export async function downloadFunmediaBrochure(
     doc.text(num, x, y);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9.5);
+    doc.setFontSize(9.2);
     doc.setTextColor(...COLORS.white);
-    doc.text(label, x + 8, y);
+    const tocLabelL = doc.splitTextToSize(label, CONTENT_W / 2 - 12);
+    doc.text(tocLabelL, x + 8, y, { lineHeightFactor: 1.2 });
   });
 
   // Cover Contact Footer Box
@@ -360,24 +361,28 @@ export async function downloadFunmediaBrochure(
   y += 16;
 
   PROCESS_STEPS.forEach((step) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.8);
+    const stepLines = doc.splitTextToSize(step.description, CONTENT_W - 48).slice(0, 2);
+    const stepH = stepLines.length > 1 ? 15.5 : 13.5;
+
     doc.setFillColor(...COLORS.softBg);
-    doc.roundedRect(MARGIN, y - 4.5, CONTENT_W, 13.5, 2, 2, 'F');
+    doc.roundedRect(MARGIN, y - 4.5, CONTENT_W, stepH, 2, 2, 'F');
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9.5);
     doc.setTextColor(...COLORS.orange);
-    doc.text(step.number, MARGIN + 4, y + 3.5);
+    doc.text(step.number, MARGIN + 4, y + 3.2);
 
     doc.setTextColor(...COLORS.ink);
-    doc.text(step.title, MARGIN + 13, y + 3.5);
+    doc.text(step.title, MARGIN + 13, y + 3.2);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
+    doc.setFontSize(8.8);
     doc.setTextColor(...COLORS.mutedDark);
-    const stepLines = doc.splitTextToSize(step.description, CONTENT_W - 48);
-    doc.text(stepLines[0], MARGIN + 44, y + 3.5);
+    doc.text(stepLines, MARGIN + 44, y + 2.8, { lineHeightFactor: 1.3 });
 
-    y += 16;
+    y += stepH + 2;
   });
 
   drawPageFooter(doc, 2, totalPages);
@@ -422,10 +427,10 @@ export async function downloadFunmediaBrochure(
     const topDeliverable = service.deliverables[0];
     if (topDeliverable) {
       doc.setFont('helvetica', 'normal');
-      doc.setFontSize(7.8);
+      doc.setFontSize(7.6);
       doc.setTextColor(115, 115, 125);
-      const delivLine = doc.splitTextToSize(`• ${topDeliverable}`, colW)[0];
-      doc.text(delivLine, x, cardY + 30.5);
+      const delivLines = doc.splitTextToSize(`• ${topDeliverable}`, colW).slice(0, 2);
+      doc.text(delivLines, x, cardY + 29, { lineHeightFactor: 1.25 });
     }
   });
 
@@ -483,43 +488,50 @@ export async function downloadFunmediaBrochure(
   doc.addPage();
   drawPageHeader(doc, '04 · Client Roster & Contact', 'Featured Collaborations Across Nepal');
 
-  let finalY = 45;
+  let finalY = 44;
   PROJECTS.slice(0, 6).forEach((project) => {
+    const tagStr = `${project.category} · ${project.industry}`;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.3);
+    const tagW = doc.getTextWidth(tagStr);
+    const nameMaxW = Math.max(45, CONTENT_W - tagW - 8);
+
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10.5);
+    doc.setFontSize(10.2);
     doc.setTextColor(...COLORS.ink);
-    doc.text(project.clientName, MARGIN, finalY);
+    const nameLines = doc.splitTextToSize(project.clientName, nameMaxW);
+    doc.text(nameLines[0], MARGIN, finalY);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.5);
+    doc.setFontSize(8.3);
     doc.setTextColor(...COLORS.orange);
-    doc.text(`${project.category} · ${project.industry}`, PAGE_W - MARGIN, finalY, {
-      align: 'right',
-    });
+    doc.text(tagStr, PAGE_W - MARGIN, finalY, { align: 'right' });
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9);
+    doc.setFontSize(8.8);
     doc.setTextColor(...COLORS.mutedDark);
     const projDesc = doc.splitTextToSize(project.description, CONTENT_W).slice(0, 2);
-    doc.text(projDesc, MARGIN, finalY + 5, { lineHeightFactor: 1.42 });
+    doc.text(projDesc, MARGIN, finalY + 4.8, { lineHeightFactor: 1.38 });
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8);
+    doc.setFontSize(7.8);
     doc.setTextColor(115, 115, 125);
-    doc.text(
+    const srvLines = doc.splitTextToSize(
       `Services: ${project.servicesProvided.join(' · ')}`,
-      MARGIN,
-      finalY + 5 + projDesc.length * 4.5 + 1.5,
-    );
+      CONTENT_W,
+    ).slice(0, 2);
+    const srvY = finalY + 4.8 + projDesc.length * 4.2 + 1.2;
+    doc.text(srvLines, MARGIN, srvY, { lineHeightFactor: 1.28 });
 
-    finalY += 23.5;
+    finalY = srvY + srvLines.length * 3.4 + 4.2;
     doc.setDrawColor(...COLORS.hairline);
     doc.setLineWidth(0.25);
-    doc.line(MARGIN, finalY - 4.5, PAGE_W - MARGIN, finalY - 4.5);
+    doc.line(MARGIN, finalY - 2.2, PAGE_W - MARGIN, finalY - 2.2);
+    finalY += 2.2;
   });
 
   // Offices & Direct Contact Card
-  const contactY = 198;
+  const contactY = Math.max(finalY + 2, 198);
   doc.setFillColor(...COLORS.black);
   doc.roundedRect(MARGIN, contactY, CONTENT_W, 74, 4, 4, 'F');
 

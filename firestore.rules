@@ -1,0 +1,154 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Default-deny global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedSignedIn() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerifiedSignedIn() && (
+        request.auth.token.email == 'sonicmode10x@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUrlOrEmpty(val) {
+      return val is string && val.size() <= 300 && (
+        val.size() == 0 || val.matches('^https?://.*$')
+      );
+    }
+
+    // Pillar 2: Strict Validation Blueprint (synched verbatim with firebase-blueprint.json)
+    function isValidZupeeInfluencer(data) {
+      return data.keys().hasAll([
+          'ownerId', 'campaignCode', 'name', 'niche', 'city', 'tier', 'followers',
+          'instagramHandle', 'facebookHandle', 'tiktokHandle', 'agreedFee', 'stage',
+          'revisionsUsed', 'legalCleared', 'igPublished', 'fbPublished', 'ttPublished',
+          'igUrl', 'fbUrl', 'ttUrl', 'views', 'impressions', 'reach', 'engagements',
+          'paymentStatus', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'campaignCode', 'name', 'niche', 'city', 'tier', 'followers',
+          'instagramHandle', 'facebookHandle', 'tiktokHandle', 'agreedFee', 'stage',
+          'revisionsUsed', 'legalCleared', 'igPublished', 'fbPublished', 'ttPublished',
+          'igUrl', 'fbUrl', 'ttUrl', 'views', 'impressions', 'reach', 'engagements',
+          'paymentStatus', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.campaignCode is string && data.campaignCode.size() >= 1 && data.campaignCode.size() <= 40
+        && data.campaignCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.campaignCode == 'FM-ZUPEE-INF-2026'
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.niche is string && data.niche.size() >= 1 && data.niche.size() <= 60
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 60
+        && data.tier is string && data.tier in ['Nano', 'Micro', 'Upper Micro', 'Mid-tier']
+        && data.followers is int && data.followers >= 0 && data.followers <= 50000000
+        && data.instagramHandle is string && data.instagramHandle.size() <= 80
+        && data.facebookHandle is string && data.facebookHandle.size() <= 80
+        && data.tiktokHandle is string && data.tiktokHandle.size() <= 80
+        && data.agreedFee is number && data.agreedFee >= 0 && data.agreedFee <= 500000
+        && data.stage is string && data.stage in [
+          'Shortlisted', 'Client Approved', 'Briefed',
+          'In Production', 'In Review', 'Published', 'Completed'
+        ]
+        && data.revisionsUsed is int && data.revisionsUsed >= 0 && data.revisionsUsed <= 5
+        && data.legalCleared is bool
+        && data.igPublished is bool
+        && data.fbPublished is bool
+        && data.ttPublished is bool
+        && isValidUrlOrEmpty(data.igUrl)
+        && isValidUrlOrEmpty(data.fbUrl)
+        && isValidUrlOrEmpty(data.ttUrl)
+        && data.views is int && data.views >= 0 && data.views <= 50000000
+        && data.impressions is int && data.impressions >= 0 && data.impressions <= 50000000
+        && data.reach is int && data.reach >= 0 && data.reach <= 50000000
+        && data.engagements is int && data.engagements >= 0 && data.engagements <= 50000000
+        && data.paymentStatus is string && data.paymentStatus in ['Pending', 'Partial', 'Paid']
+        && data.notes is string && data.notes.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /admins/{adminUid} ---
+    // Write-protected from all client SDKs; prevents self-assigned privilege escalation.
+    match /admins/{adminUid} {
+      allow get: if isVerifiedSignedIn() && isValidId(adminUid) && (
+        request.auth.uid == adminUid || isAdmin()
+      );
+      allow list, create, update, delete: if false;
+    }
+
+    // --- Collection: /zupeeInfluencers/{influencerId} ---
+    // Publicly accessible workspace per explicit user request ("make it public with no access passwords"),
+    // while strictly enforcing campaign scoping, ID hardening, full schema validation, bounded sizes,
+    // server timestamps, immutable fields, and explicit action allowlists.
+    match /zupeeInfluencers/{influencerId} {
+      allow get: if isValidId(influencerId) && existing().campaignCode == 'FM-ZUPEE-INF-2026';
+
+      allow list: if resource.data.campaignCode == 'FM-ZUPEE-INF-2026';
+
+      allow create: if isValidId(influencerId)
+        && isValidZupeeInfluencer(incoming())
+        && incoming().ownerId == 'public-workspace'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(influencerId)
+        && isValidZupeeInfluencer(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().campaignCode == existing().campaignCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Workflow & compliance status update
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'stage', 'revisionsUsed', 'legalCleared', 'paymentStatus', 'notes', 'updatedAt'
+          ])
+          ||
+          // Action 2: Deliverables & performance metrics update
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'igPublished', 'fbPublished', 'ttPublished',
+            'igUrl', 'fbUrl', 'ttUrl',
+            'views', 'impressions', 'reach', 'engagements', 'updatedAt'
+          ])
+          ||
+          // Action 3: Full creator profile edit
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'niche', 'city', 'tier', 'followers',
+            'instagramHandle', 'facebookHandle', 'tiktokHandle',
+            'agreedFee', 'stage', 'revisionsUsed', 'legalCleared',
+            'igPublished', 'fbPublished', 'ttPublished',
+            'igUrl', 'fbUrl', 'ttUrl',
+            'views', 'impressions', 'reach', 'engagements',
+            'paymentStatus', 'notes', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isValidId(influencerId) && existing().campaignCode == 'FM-ZUPEE-INF-2026';
+    }
+  }
+}

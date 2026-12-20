@@ -75,6 +75,91 @@ export const BLOG_POSTS: BlogPost[] = [
     ],
   },
   {
+    slug: 'seo-guide-businesses-kathmandu-nepal',
+    title: 'Local SEO Guide for Businesses in Kathmandu & Nepal (2026)',
+    category: 'Digital Strategy',
+    readTime: '7 min read',
+    publishedAt: '2026-03-04',
+    primaryKeyword: 'SEO Agency in Kathmandu',
+    seoTitle: 'Local SEO Guide for Businesses in Kathmandu & Nepal (2026) | Funmedia',
+    seoDescription:
+      'Step-by-step local SEO playbook to rank your business on Page 1 of Google and Google Maps in Kathmandu, Lalitpur, and Pokhara.',
+    excerpt:
+      'How Google ranks local businesses in Kathmandu across the Map Pack, AI Overviews, and organic search—and the exact checklist to climb onto Page 1.',
+    relatedServiceSlugs: ['digital-marketing-agency-nepal', 'website-development', 'google-ads'],
+    relatedLocationSlugs: ['digital-marketing-agency-kathmandu', 'digital-marketing-agency-pokhara'],
+    sections: [
+      {
+        heading: 'Understanding Google Search Results in Kathmandu',
+        paragraphs: [
+          'When someone searches for a service in Kathmandu, Google displays three distinct layers: the Google Maps Local Pack (top 3 businesses), the AI Overview summary, and the 10 organic web listings below.',
+          'Winning visibility across all three requires aligning your Google Business Profile, your website’s technical SEO, and trusted third-party citations across Nepal.',
+        ],
+      },
+      {
+        heading: 'The 5-Part Kathmandu Local SEO Checklist',
+        paragraphs: [
+          'Whether you run a hotel, showroom, clinic, or B2B company in Lazimpat, Durbar Marg, Baneshwor, or Patan, execute these five steps consistently.',
+        ],
+        bullets: [
+          'Optimize Google Business Profile with exact Name, Address, Phone (NAP), primary category, weekly photos, and real client reviews',
+          'Publish dedicated commercial landing pages for each core service and city (Kathmandu, Lalitpur, Pokhara)',
+          'Use fast, mobile-first pre-rendered HTML with unique titles, canonical URLs, and LocalBusiness + FAQ Schema.org markup',
+          'Verify your domain in Google Search Console, submit sitemap.xml, and monitor search impressions monthly',
+          'Build authentic backlinks via Nepali directories, Clutch, Sortlist, press features, and partner event websites',
+        ],
+      },
+      {
+        heading: 'How Long Does SEO Take in Kathmandu?',
+        paragraphs: [
+          'Technical fixes and Google Business Profile improvements can begin moving local impressions within 3 to 6 weeks, while competitive national keywords typically compound over 3 to 6 months of consistent content and authority building.',
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'digital-marketing-cost-pricing-nepal-2026',
+    title: 'Digital Marketing Agency Pricing & Retainer Guide in Nepal (2026)',
+    category: 'Digital Strategy',
+    readTime: '6 min read',
+    publishedAt: '2026-02-26',
+    primaryKeyword: 'Digital Marketing Pricing Nepal',
+    seoTitle: 'Digital Marketing Agency Pricing & Cost in Nepal (2026 Guide) | Funmedia',
+    seoDescription:
+      'Transparent breakdown of monthly digital marketing retainer costs, Reels video production rates, and Meta/Google Ads budgets in Kathmandu and Nepal.',
+    excerpt:
+      'What businesses in Kathmandu and Pokhara should expect to budget for social media management, video production, SEO, and paid ads in 2026.',
+    relatedServiceSlugs: ['digital-marketing-agency-nepal', 'social-media-marketing', 'video-production'],
+    relatedLocationSlugs: ['digital-marketing-agency-kathmandu', 'digital-marketing-agency-pokhara'],
+    sections: [
+      {
+        heading: 'What Determines Digital Marketing Cost in Nepal?',
+        paragraphs: [
+          'Agency pricing in Kathmandu and Pokhara varies widely because not all retainers include the same production depth. A template-only graphics package costs far less than an agency producing cinema-grade vertical Reels, photography, strategy, and paid media funnels in-house.',
+        ],
+      },
+      {
+        heading: 'Key Components Inside a Full-Service Monthly Retainer',
+        paragraphs: [
+          'Before comparing agency proposals side by side, confirm whether each quote includes these core deliverables or bills them as extras.',
+        ],
+        bullets: [
+          'Monthly strategy calendar, audience research, and KPI reporting',
+          'Number of custom static posts, multi-slide carousels, and professionally shot vertical Reels',
+          'On-location production shoots, lighting, sound, editing, and color grading',
+          'Daily posting, bilingual English/Nepali copywriting, and inbox/comment management',
+          'Clear separation between agency creative/management fees and actual Meta or Google ad spend',
+        ],
+      },
+      {
+        heading: 'Maximizing Return on Your Marketing Budget',
+        paragraphs: [
+          'The highest-ROI brands in Nepal pair a disciplined monthly content engine with targeted Meta and Google Search ad spend so every piece of strong creative reaches both existing followers and high-intent new buyers.',
+        ],
+      },
+    ],
+  },
+  {
     slug: 'digital-marketing-strategy-guide-nepal-2026',
     title: 'Complete Digital Marketing Strategy Guide for Businesses in Nepal (2026)',
     category: 'Digital Strategy',

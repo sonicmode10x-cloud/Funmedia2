@@ -62,7 +62,7 @@ export function Navbar() {
               alt="Funmedia Marketing Agency"
               draggable={false}
               referrerPolicy="no-referrer"
-              className="block h-16 w-auto select-none object-contain sm:h-[72px] lg:h-[88px]"
+              className="block h-11 w-auto select-none object-contain sm:h-12 lg:h-14"
             />
           </Link>
 

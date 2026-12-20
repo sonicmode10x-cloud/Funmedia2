@@ -205,6 +205,13 @@ export function Footer() {
               Blog
             </Link>
             <Link
+              to="/crm-admin"
+              className="inline-flex items-center gap-1.5 font-semibold text-white/90 transition-colors hover:text-white hover:underline"
+            >
+              <Lock className="h-3 w-3" aria-hidden="true" />
+              <span>CRM Admin</span>
+            </Link>
+            <Link
               to="/admin"
               className="inline-flex items-center gap-1.5 font-semibold text-white/90 transition-colors hover:text-white hover:underline"
             >

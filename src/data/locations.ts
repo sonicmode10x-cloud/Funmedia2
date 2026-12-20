@@ -26,6 +26,7 @@ export interface LocationData {
   otherCitySlug: string;
   landscapeTitle: string;
   landscapeParagraphs: string[];
+  areasServed: string[];
   industryNeeds: string[];
   useCases: LocationUseCase[];
   faqs: LocationFaq[];
@@ -60,6 +61,16 @@ export const LOCATIONS: Record<'pokhara' | 'kathmandu', LocationData> = {
     landscapeParagraphs: [
       'Kathmandu is Nepal’s commercial capital—where national brands, EV showrooms, hotels, restaurants, and consumer companies compete every second for attention across Instagram, TikTok, Facebook, YouTube, and Google Search.',
       'From our Lazimpat office, Funmedia unites brand strategists, filmmakers, graphic designers, media buyers, and web developers under one roof so your campaigns launch faster with one cohesive creative standard.',
+    ],
+    areasServed: [
+      'Lazimpat & Uttardhoka',
+      'Durbar Marg & Thamel',
+      'New Baneshwor & Tinkune',
+      'Baluwatar & Maharajgunj',
+      'Jhamsikhel & Sanepa',
+      'Patan & Lalitpur',
+      'Boudha & Chabahil',
+      'Bhaktapur & Ring Road Corridor',
     ],
     industryNeeds: [
       'Scroll-stopping Reels, TikToks, and commercial films that cut through Kathmandu’s crowded feeds',
@@ -114,6 +125,21 @@ export const LOCATIONS: Record<'pokhara' | 'kathmandu', LocationData> = {
         answer:
           'Yes. Because we operate permanent offices and production crews in both Lazimpat (Kathmandu) and Damside (Pokhara), we execute seamless dual-city shoots, local ads, and nationwide campaigns.',
       },
+      {
+        question: 'Does Funmedia handle SEO and Google Search rankings for Kathmandu businesses?',
+        answer:
+          'Yes. We build SEO-engineered websites, optimize local Kathmandu Google Business Profiles, structure commercial service landing pages, and pair organic SEO with high-intent Google Search Ads.',
+      },
+      {
+        question: 'How do monthly marketing retainers work in Kathmandu?',
+        answer:
+          'Monthly retainers are tailored around your target deliverables—such as Reels production, static & carousel graphics, social media management, SEO, and paid ad management—with transparent separation of media ad spend.',
+      },
+      {
+        question: 'Which Kathmandu Valley areas do you serve for on-location shoots and meetings?',
+        answer:
+          'Our Lazimpat studio serves businesses across Kathmandu, Lalitpur (Patan, Jhamsikhel, Sanepa, Kupondole), and Bhaktapur—including showrooms, hotels, restaurants, corporate headquarters, and live event venues.',
+      },
     ],
   },
   pokhara: {
@@ -143,6 +169,14 @@ export const LOCATIONS: Record<'pokhara' | 'kathmandu', LocationData> = {
     landscapeParagraphs: [
       'Pokhara is Nepal’s tourism, hospitality, and lifestyle capital—where visual storytelling directly determines which resorts get booked, which restaurants stay packed, and which events sell out.',
       'With a dedicated local studio and production crew in Damside, Funmedia captures Pokhara’s energy on location and pairs it with sharp digital strategy, paid advertising, and Kathmandu-backed national distribution.',
+    ],
+    areasServed: [
+      'Damside & Lakeside (Phewa)',
+      'Mahendrapul & Chipledhunga',
+      'New Road & Srijana Chowk',
+      'Sarangkot & Pame',
+      'Begnas & Rupakot Resorts',
+      'Gandaki Province & Nationwide',
     ],
     industryNeeds: [
       'Cinema-grade hotel, resort, and dining photography and vertical Reels that inspire instant bookings',

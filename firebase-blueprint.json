@@ -1,0 +1,213 @@
+{
+  "entities": {
+    "ZupeeInfluencer": {
+      "title": "ZupeeInfluencer",
+      "description": "Tracked Nepali influencer record for the Zupee Nepal Influencer Marketing & Digital Campaign (FM-ZUPEE-INF-2026).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the Funmedia coordinator who created the record."
+        },
+        "campaignCode": {
+          "type": "string",
+          "maxLength": 40,
+          "minLength": 1,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Campaign reference code (FM-ZUPEE-INF-2026)."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Creator full name or public channel name."
+        },
+        "niche": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Lawful content category (e.g., Fitness, Sports, Lifestyle, Running, Cricket)."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Creator primary city in Nepal."
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["Nano", "Micro", "Upper Micro", "Mid-tier"],
+          "description": "Contract influencer tier."
+        },
+        "followers": {
+          "type": "integer",
+          "description": "Verified combined/primary follower count (0 to 50000000)."
+        },
+        "instagramHandle": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Instagram handle or empty string."
+        },
+        "facebookHandle": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Facebook page handle or empty string."
+        },
+        "tiktokHandle": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "TikTok handle or empty string."
+        },
+        "agreedFee": {
+          "type": "number",
+          "description": "Negotiated creator compensation in NPR (0 to 500000)."
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "Shortlisted",
+            "Client Approved",
+            "Briefed",
+            "In Production",
+            "In Review",
+            "Published",
+            "Completed"
+          ],
+          "description": "Current campaign execution stage."
+        },
+        "revisionsUsed": {
+          "type": "integer",
+          "description": "Revision rounds used prior to publication (0 to 5; 2 included per agreement)."
+        },
+        "legalCleared": {
+          "type": "boolean",
+          "description": "Whether lawful sports/lifestyle compliance clearance is confirmed prior to publishing."
+        },
+        "igPublished": {
+          "type": "boolean",
+          "description": "Instagram Reel published."
+        },
+        "fbPublished": {
+          "type": "boolean",
+          "description": "Facebook Reel published."
+        },
+        "ttPublished": {
+          "type": "boolean",
+          "description": "TikTok Video published."
+        },
+        "igUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Published Instagram Reel URL."
+        },
+        "fbUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Published Facebook Reel URL."
+        },
+        "ttUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Published TikTok video URL."
+        },
+        "views": {
+          "type": "integer",
+          "description": "Reported total video views across platforms (0 to 50000000)."
+        },
+        "impressions": {
+          "type": "integer",
+          "description": "Reported gross impressions (0 to 50000000)."
+        },
+        "reach": {
+          "type": "integer",
+          "description": "Reported unique audience reach (0 to 50000000)."
+        },
+        "engagements": {
+          "type": "integer",
+          "description": "Total likes, comments, shares, and saves (0 to 50000000)."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["Pending", "Partial", "Paid"],
+          "description": "Creator compensation disbursement status."
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Internal coordination and client review notes."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the creator record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "campaignCode",
+        "name",
+        "niche",
+        "city",
+        "tier",
+        "followers",
+        "instagramHandle",
+        "facebookHandle",
+        "tiktokHandle",
+        "agreedFee",
+        "stage",
+        "revisionsUsed",
+        "legalCleared",
+        "igPublished",
+        "fbPublished",
+        "ttPublished",
+        "igUrl",
+        "fbUrl",
+        "ttUrl",
+        "views",
+        "impressions",
+        "reach",
+        "engagements",
+        "paymentStatus",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorised Funmedia administrator UID registry for elevated CRM governance.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Fixed admin role marker."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was recorded."
+        }
+      },
+      "required": ["role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/zupeeInfluencers/{influencerId}": {
+      "schema": { "$ref": "#/entities/ZupeeInfluencer" },
+      "description": "Tracked influencers, platform deliverables, compliance flags, and performance metrics for the Zupee Nepal Influencer Marketing campaign."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Trusted administrator lookup table (read-only for self/admin, write-protected)."
+    }
+  }
+}

@@ -13,19 +13,53 @@ import { SEOHead } from '../components/SEOHead';
 import { Reveal } from '../components/Reveal';
 import { setAdminUnlocked } from '../components/AdminGuard';
 import { ARCFOX_PROPOSAL } from '../data/arcfoxProposal';
+import { BIR_KITCHEN_PROPOSAL } from '../data/birKitchenProposal';
 import { HILIFE_PROPOSAL } from '../data/hilifeProposal';
+import { ZUPEE_PROPOSAL } from '../data/zupeeProposal';
+import { ZUPEE_INFLUENCER_PROPOSAL } from '../data/zupeeInfluencerProposal';
+import { THAMEL_CARNIVAL_PROPOSAL } from '../data/thamelCarnivalProposal';
+import { THAMEL_CARNIVAL_GOV_PROPOSAL } from '../data/thamelCarnivalGovProposal';
 import { GALLERY_IMAGES } from '../data/gallery';
 import {
   ARCFOX_PROPOSAL_TOTAL_PAGES,
   downloadArcfoxProposalPdf,
 } from '../utils/arcfoxProposalPdf';
 import {
+  BIR_KITCHEN_PROPOSAL_TOTAL_PAGES,
+  downloadBirKitchenProposalPdf,
+} from '../utils/birKitchenProposalPdf';
+import {
   HILIFE_PROPOSAL_TOTAL_PAGES,
   downloadHilifeProposalPdf,
 } from '../utils/hilifeProposalPdf';
+import {
+  ZUPEE_PROPOSAL_TOTAL_PAGES,
+  downloadZupeeProposalPdf,
+} from '../utils/zupeeProposalPdf';
+import {
+  ZUPEE_INFLUENCER_PROPOSAL_TOTAL_PAGES,
+  downloadZupeeInfluencerProposalPdf,
+} from '../utils/zupeeInfluencerProposalPdf';
+import {
+  THAMEL_CARNIVAL_PROPOSAL_TOTAL_PAGES,
+  downloadThamelCarnivalProposalPdf,
+} from '../utils/thamelCarnivalProposalPdf';
+import {
+  THAMEL_CARNIVAL_GOV_TOTAL_PAGES,
+  downloadThamelCarnivalGovProposalPdf,
+} from '../utils/thamelCarnivalGovProposalPdf';
+
+type ProposalId =
+  | 'thamel-carnival-gov'
+  | 'thamel-carnival'
+  | 'zupee-influencer'
+  | 'zupee'
+  | 'bir-kitchen'
+  | 'arcfox'
+  | 'hilife';
 
 interface ProposalEntry {
-  id: 'arcfox' | 'hilife';
+  id: ProposalId;
   referenceId: string;
   clientName: string;
   legalOrSubtitle: string;
@@ -37,6 +71,66 @@ interface ProposalEntry {
 }
 
 const CLIENT_PROPOSALS: ProposalEntry[] = [
+  {
+    id: 'thamel-carnival-gov',
+    referenceId: THAMEL_CARNIVAL_GOV_PROPOSAL.referenceId,
+    clientName: 'THAMEL CARNIVAL (Official Gov Submission)',
+    legalOrSubtitle: `${THAMEL_CARNIVAL_GOV_PROPOSAL.solidarityTheme} · No Sponsors or Profit Model`,
+    industry: 'Official Government Submission (KMC / NTB / Gov of Nepal)',
+    headlineMetric: `${THAMEL_CARNIVAL_GOV_PROPOSAL.fundingHeadline} Public Grant (${THAMEL_CARNIVAL_GOV_PROPOSAL.fundingAmountLabel})`,
+    scopeSummary:
+      'Clean 20-page official government submission deck with zero commercial sponsor or profit language: 5 stages, conceptual Thamel masterplan, 20,000–30,000 visitor target, 80/20 audited grant schedule, 13-point safety ops & 60-day plan.',
+    totalPages: THAMEL_CARNIVAL_GOV_TOTAL_PAGES,
+    viewPath: '/admin/proposals/thamel-carnival-gov',
+  },
+  {
+    id: 'thamel-carnival',
+    referenceId: THAMEL_CARNIVAL_PROPOSAL.referenceId,
+    clientName: 'THAMEL CARNIVAL (Full + Commercial)',
+    legalOrSubtitle: `${THAMEL_CARNIVAL_PROPOSAL.solidarityTheme} · ${THAMEL_CARNIVAL_PROPOSAL.mainObjective}`,
+    industry: 'Government Tourism & Cultural Festival',
+    headlineMetric: `${THAMEL_CARNIVAL_PROPOSAL.fundingHeadline} Gov Grant (${THAMEL_CARNIVAL_PROPOSAL.totalEconomicValueLabel} Value)`,
+    scopeSummary:
+      '22-page international festival blueprint for Thamel, Kathmandu: 5 curated stages (Himalayan Main, Cultural Heritage, Electronic, Acoustic & Street Culture), conceptual masterplan, 20,000–30,000 attendance target, 80/20 grant release, and NPR 1.30 Cr commercial sponsorship model.',
+    totalPages: THAMEL_CARNIVAL_PROPOSAL_TOTAL_PAGES,
+    viewPath: '/admin/proposals/thamel-carnival',
+  },
+  {
+    id: 'zupee-influencer',
+    referenceId: ZUPEE_INFLUENCER_PROPOSAL.referenceId,
+    clientName: 'Zupee Nepal (Influencer)',
+    legalOrSubtitle: `${ZUPEE_INFLUENCER_PROPOSAL.clientCompany} · ${ZUPEE_INFLUENCER_PROPOSAL.title}`,
+    industry: ZUPEE_INFLUENCER_PROPOSAL.industry,
+    headlineMetric: ZUPEE_INFLUENCER_PROPOSAL.totalInvestmentHeadline,
+    scopeSummary:
+      '30 vetted creators (Nano to Mid-tier, NPR 280,000 pool) producing 30 original videos across 90 placements on Instagram Reels, Facebook Reels & TikTok, 450K impressions target, 40/30/30 milestones, and Nepal legal compliance.',
+    totalPages: ZUPEE_INFLUENCER_PROPOSAL_TOTAL_PAGES,
+    viewPath: '/admin/proposals/zupee-influencer',
+  },
+  {
+    id: 'zupee',
+    referenceId: ZUPEE_PROPOSAL.referenceId,
+    clientName: 'Zupee (Carnival Activation)',
+    legalOrSubtitle: `${ZUPEE_PROPOSAL.title} · ${ZUPEE_PROPOSAL.campaignDuration}`,
+    industry: ZUPEE_PROPOSAL.industry,
+    headlineMetric: ZUPEE_PROPOSAL.grandTotalHeadline,
+    scopeSummary:
+      'Three-zone carnival activation booth across Nepal (Registration, Engagement & Lucky Draw zones), NPR 95,000 prize pool, full staffing, branding, reels/photo documentation, and itemized A–H budget.',
+    totalPages: ZUPEE_PROPOSAL_TOTAL_PAGES,
+    viewPath: '/admin/proposals/zupee',
+  },
+  {
+    id: 'bir-kitchen',
+    referenceId: BIR_KITCHEN_PROPOSAL.referenceId,
+    clientName: BIR_KITCHEN_PROPOSAL.clientName,
+    legalOrSubtitle: `Digital Marketing, Branding & Launch Proposal · ${BIR_KITCHEN_PROPOSAL.location}`,
+    industry: BIR_KITCHEN_PROPOSAL.industry,
+    headlineMetric: BIR_KITCHEN_PROPOSAL.investment.headlineMetric,
+    scopeSummary:
+      'Branding & visual identity, mobile-friendly website, Pokhara Google SEO & GBP setup, 16 monthly feed posts (6 videos + 10 static/carousel), and 4-phase pre-opening to grand opening launch.',
+    totalPages: BIR_KITCHEN_PROPOSAL_TOTAL_PAGES,
+    viewPath: '/admin/proposals/bir-kitchen',
+  },
   {
     id: 'arcfox',
     referenceId: ARCFOX_PROPOSAL.referenceId,
@@ -65,17 +159,41 @@ const CLIENT_PROPOSALS: ProposalEntry[] = [
 
 export function AdminPage() {
   const navigate = useNavigate();
-  const [downloadingId, setDownloadingId] = useState<'arcfox' | 'hilife' | null>(null);
-  const [downloadedId, setDownloadedId] = useState<'arcfox' | 'hilife' | null>(null);
+  const [downloadingId, setDownloadingId] = useState<ProposalId | null>(null);
+  const [downloadedId, setDownloadedId] = useState<ProposalId | null>(null);
   const [progress, setProgress] = useState<{ loaded: number; total: number } | null>(null);
 
-  async function handleDownload(id: 'arcfox' | 'hilife') {
+  async function handleDownload(id: ProposalId) {
     if (downloadingId) return;
     setDownloadingId(id);
-    setProgress({ loaded: 0, total: GALLERY_IMAGES.length });
+    setProgress(
+      id === 'bir-kitchen'
+        ? null
+        : {
+            loaded: 0,
+            total:
+              id === 'thamel-carnival' || id === 'thamel-carnival-gov' ? 6 : GALLERY_IMAGES.length,
+          },
+    );
 
     try {
-      if (id === 'arcfox') {
+      if (id === 'thamel-carnival-gov') {
+        await downloadThamelCarnivalGovProposalPdf((loaded, total) =>
+          setProgress({ loaded, total }),
+        );
+      } else if (id === 'thamel-carnival') {
+        await downloadThamelCarnivalProposalPdf((loaded, total) =>
+          setProgress({ loaded, total }),
+        );
+      } else if (id === 'zupee-influencer') {
+        await downloadZupeeInfluencerProposalPdf((loaded, total) =>
+          setProgress({ loaded, total }),
+        );
+      } else if (id === 'zupee') {
+        await downloadZupeeProposalPdf((loaded, total) => setProgress({ loaded, total }));
+      } else if (id === 'bir-kitchen') {
+        await downloadBirKitchenProposalPdf();
+      } else if (id === 'arcfox') {
         await downloadArcfoxProposalPdf((loaded, total) => setProgress({ loaded, total }));
       } else {
         await downloadHilifeProposalPdf((loaded, total) => setProgress({ loaded, total }));
@@ -122,7 +240,7 @@ export function AdminPage() {
             <button
               type="button"
               onClick={handleLockAdmin}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase transition-colors hover:border-[#FF4F17] hover:text-[#FF4F17]"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase whitespace-nowrap shrink-0 transition-colors hover:border-[#FF4F17] hover:text-[#FF4F17]"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
               <span>Lock &amp; Exit Admin</span>

@@ -1,4 +1,4 @@
-import { SITE_CONFIG } from '../data/site';
+import { SITE_CONFIG } from '../data/site.ts';
 
 export interface BreadcrumbEntry {
   label: string;
@@ -153,10 +153,12 @@ export function buildLocalServiceSchema(params: {
   const matchedOffice = SITE_CONFIG.offices.find(
     (o) => o.city.toLowerCase() === params.city.toLowerCase(),
   );
+  const isKathmandu = params.city.toLowerCase() === 'kathmandu';
 
   return {
     '@context': 'https://schema.org',
     '@type': ['LocalBusiness', 'ProfessionalService'],
+    additionalType: 'https://en.wikipedia.org/wiki/Advertising_agency',
     '@id': `${SITE_CONFIG.websiteUrl}/#${params.city.toLowerCase()}-office`,
     name: `${SITE_CONFIG.brandName} — Marketing & Creative Agency ${params.city}`,
     url: getCanonicalUrl(params.path),
@@ -166,6 +168,7 @@ export function buildLocalServiceSchema(params: {
     email: SITE_CONFIG.email,
     telephone: SITE_CONFIG.telephone,
     priceRange: '$$',
+    sameAs: SITE_CONFIG.socialLinks.map((s) => s.url),
     address: {
       '@type': 'PostalAddress',
       streetAddress: matchedOffice?.streetAddress ?? params.address,
@@ -191,10 +194,42 @@ export function buildLocalServiceSchema(params: {
         closes: '18:00',
       },
     ],
-    areaServed: [
-      { '@type': 'City', name: params.city },
-      { '@type': 'Country', name: 'Nepal' },
-    ],
+    areaServed: isKathmandu
+      ? [
+          { '@type': 'City', name: 'Kathmandu' },
+          { '@type': 'City', name: 'Lalitpur' },
+          { '@type': 'City', name: 'Bhaktapur' },
+          { '@type': 'Country', name: 'Nepal' },
+        ]
+      : [
+          { '@type': 'City', name: params.city },
+          { '@type': 'AdministrativeArea', name: params.region },
+          { '@type': 'Country', name: 'Nepal' },
+        ],
+    hasOfferCatalog: {
+      '@type': 'OfferCatalog',
+      name: `Digital Marketing & Creative Services in ${params.city}`,
+      itemListElement: [
+        'Digital Marketing Strategy',
+        'Social Media Marketing',
+        'Content Creation & Reels Production',
+        'Commercial Video Production',
+        'Commercial Photography',
+        'Influencer Marketing',
+        'Meta Ads (Facebook & Instagram)',
+        'Google Ads & Search Marketing',
+        'Search Engine Optimization (SEO)',
+        'Branding & Creative Design',
+        'Event Marketing',
+        'Website Design & Development',
+      ].map((serviceName) => ({
+        '@type': 'Offer',
+        itemOffered: {
+          '@type': 'Service',
+          name: serviceName,
+        },
+      })),
+    },
     parentOrganization: {
       '@id': `${SITE_CONFIG.websiteUrl}/#organization`,
     },

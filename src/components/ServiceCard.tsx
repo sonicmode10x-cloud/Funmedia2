@@ -10,7 +10,7 @@ interface ServiceCardProps {
 export function ServiceCard({ service }: ServiceCardProps) {
   return (
     <Link
-      to={`/services/${service.slug}`}
+      to={`/${service.slug}`}
       className="group flex flex-col justify-between overflow-hidden rounded-[22px] bg-[#F3F4F6] p-2.5 ring-1 ring-black/8 transition-all duration-200 hover:-translate-y-1 hover:bg-white hover:shadow-lg focus-visible:outline-2 focus-visible:outline-[#FF4F17]"
     >
       <div className="relative flex aspect-[4/3.8] w-full flex-col justify-between overflow-hidden rounded-[18px] bg-[#090909] p-5 text-white">

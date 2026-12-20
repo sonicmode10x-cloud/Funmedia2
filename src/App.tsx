@@ -3,8 +3,8 @@ import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { LogoIntro } from './components/LogoIntro';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
-import { FloatingWhatsApp } from './components/FloatingWhatsApp';
 import { AdminGuard } from './components/AdminGuard';
+import { CrmAdminGuard } from './components/CrmAdminGuard';
 import { HomePage } from './pages/HomePage';
 import { SERVICES } from './data/services';
 
@@ -33,8 +33,32 @@ const ArcfoxProposalPage = lazy(() =>
 const HilifeProposalPage = lazy(() =>
   import('./pages/HilifeProposalPage').then((m) => ({ default: m.HilifeProposalPage })),
 );
+const BirKitchenProposalPage = lazy(() =>
+  import('./pages/BirKitchenProposalPage').then((m) => ({ default: m.BirKitchenProposalPage })),
+);
+const ZupeeProposalPage = lazy(() =>
+  import('./pages/ZupeeProposalPage').then((m) => ({ default: m.ZupeeProposalPage })),
+);
+const ZupeeInfluencerProposalPage = lazy(() =>
+  import('./pages/ZupeeInfluencerProposalPage').then((m) => ({
+    default: m.ZupeeInfluencerProposalPage,
+  })),
+);
+const ThamelCarnivalProposalPage = lazy(() =>
+  import('./pages/ThamelCarnivalProposalPage').then((m) => ({
+    default: m.ThamelCarnivalProposalPage,
+  })),
+);
+const ThamelCarnivalGovProposalPage = lazy(() =>
+  import('./pages/ThamelCarnivalGovProposalPage').then((m) => ({
+    default: m.ThamelCarnivalGovProposalPage,
+  })),
+);
 const AdminPage = lazy(() =>
   import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
+);
+const CrmAdminPage = lazy(() =>
+  import('./pages/CrmAdminPage').then((m) => ({ default: m.CrmAdminPage })),
 );
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 
@@ -121,6 +145,30 @@ export default function App() {
                 }
               />
               <Route
+                path="/crm-admin"
+                element={
+                  <CrmAdminGuard>
+                    <CrmAdminPage />
+                  </CrmAdminGuard>
+                }
+              />
+              <Route
+                path="/zupee-crm"
+                element={
+                  <CrmAdminGuard>
+                    <CrmAdminPage />
+                  </CrmAdminGuard>
+                }
+              />
+              <Route
+                path="/admin/crm"
+                element={
+                  <CrmAdminGuard>
+                    <CrmAdminPage />
+                  </CrmAdminGuard>
+                }
+              />
+              <Route
                 path="/admin/proposals/arcfox"
                 element={
                   <AdminGuard showAdminBar>
@@ -168,13 +216,132 @@ export default function App() {
                   </AdminGuard>
                 }
               />
+              <Route
+                path="/admin/proposals/bir-kitchen"
+                element={
+                  <AdminGuard showAdminBar>
+                    <BirKitchenProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/proposal/bir-kitchen"
+                element={
+                  <AdminGuard showAdminBar>
+                    <BirKitchenProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/bir-kitchen-proposal"
+                element={
+                  <AdminGuard showAdminBar>
+                    <BirKitchenProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/admin/proposals/zupee"
+                element={
+                  <AdminGuard showAdminBar>
+                    <ZupeeProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/proposal/zupee"
+                element={
+                  <AdminGuard showAdminBar>
+                    <ZupeeProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/zupee-proposal"
+                element={
+                  <AdminGuard showAdminBar>
+                    <ZupeeProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/admin/proposals/zupee-influencer"
+                element={
+                  <AdminGuard showAdminBar>
+                    <ZupeeInfluencerProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/proposal/zupee-influencer"
+                element={
+                  <AdminGuard showAdminBar>
+                    <ZupeeInfluencerProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/zupee-influencer-proposal"
+                element={
+                  <AdminGuard showAdminBar>
+                    <ZupeeInfluencerProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/admin/proposals/thamel-carnival"
+                element={
+                  <AdminGuard showAdminBar>
+                    <ThamelCarnivalProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/proposal/thamel-carnival"
+                element={
+                  <AdminGuard showAdminBar>
+                    <ThamelCarnivalProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/thamel-carnival-proposal"
+                element={
+                  <AdminGuard showAdminBar>
+                    <ThamelCarnivalProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/admin/proposals/thamel-carnival-gov"
+                element={
+                  <AdminGuard showAdminBar>
+                    <ThamelCarnivalGovProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/proposal/thamel-carnival-gov"
+                element={
+                  <AdminGuard showAdminBar>
+                    <ThamelCarnivalGovProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route
+                path="/thamel-carnival-gov-proposal"
+                element={
+                  <AdminGuard showAdminBar>
+                    <ThamelCarnivalGovProposalPage />
+                  </AdminGuard>
+                }
+              />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </Suspense>
         </main>
         <Footer />
-        <FloatingWhatsApp />
       </div>
     </BrowserRouter>
   );

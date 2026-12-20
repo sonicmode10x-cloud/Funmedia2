@@ -171,7 +171,7 @@ export function BrochureSection() {
               <div className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#111113] p-7 sm:p-8">
                 <div className="h-1 w-full bg-[#FF4F17]" aria-hidden="true" />
 
-                <div className="mt-5 flex items-center justify-between gap-4">
+                <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
                   <img
                     src={SITE_CONFIG.logoUrl}
                     alt="Funmedia Marketing Agency"
@@ -229,7 +229,7 @@ export function BrochureSection() {
                   ))}
                 </div>
 
-                <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-4 text-[11px] text-white/60">
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-4 text-[11px] text-white/60">
                   <span className="inline-flex items-center gap-1.5">
                     <FileText className="h-3.5 w-3.5 text-[#FF4F17]" aria-hidden="true" />
                     <span className="tabular-nums">{BROCHURE_TOTAL_PAGES}-Page PDF</span>

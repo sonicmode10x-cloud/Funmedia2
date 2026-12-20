@@ -330,10 +330,15 @@ export async function generateBrochureProposalPdf(
   doc.text(clientDisplay, margin + 8, 147);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9.5);
+  doc.setFontSize(9.2);
   doc.setTextColor(190, 190, 195);
-  doc.text(`Attention: ${contactDisplay}   |   Sector: ${industryDisplay}`, margin + 8, 154);
+  const attnLines = doc.splitTextToSize(
+    `Attention: ${contactDisplay}   |   Sector: ${industryDisplay}`,
+    contentWidth - 16,
+  );
+  doc.text(attnLines, margin + 8, 154, { lineHeightFactor: 1.28 });
 
+  const objY = 154 + attnLines.length * 4 + 3;
   const objectiveLines = doc.splitTextToSize(
     `Objective: ${
       options.projectObjective.trim() ||
@@ -341,9 +346,9 @@ export async function generateBrochureProposalPdf(
     }`,
     contentWidth - 16,
   );
-  doc.setFontSize(9);
+  doc.setFontSize(8.8);
   doc.setTextColor(225, 225, 230);
-  doc.text(objectiveLines.slice(0, 3), margin + 8, 163);
+  doc.text(objectiveLines.slice(0, 3), margin + 8, objY, { lineHeightFactor: 1.32 });
 
   // Why Funmedia 5 Pillars
   doc.setFont('helvetica', 'bold');
@@ -353,24 +358,28 @@ export async function generateBrochureProposalPdf(
 
   let pillarY = 200;
   WHY_FUNMEDIA_STRENGTHS.forEach((item) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.6);
+    const descLines = doc.splitTextToSize(item.description, contentWidth - 18).slice(0, 2);
+    const pilH = descLines.length > 1 ? 15.2 : 13.5;
+
     doc.setFillColor(26, 26, 30);
-    doc.roundedRect(margin, pillarY, contentWidth, 13.5, 2, 2, 'F');
+    doc.roundedRect(margin, pillarY, contentWidth, pilH, 2, 2, 'F');
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
     doc.setTextColor(255, 79, 23);
-    doc.text(item.number, margin + 4, pillarY + 5.5);
+    doc.text(item.number, margin + 4, pillarY + 5.2);
 
     doc.setTextColor(255, 255, 255);
-    doc.text(item.title.toUpperCase(), margin + 13, pillarY + 5.5);
+    doc.text(item.title.toUpperCase(), margin + 13, pillarY + 5.2);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.8);
+    doc.setFontSize(7.6);
     doc.setTextColor(185, 185, 192);
-    const descLines = doc.splitTextToSize(item.description, contentWidth - 18);
-    doc.text(descLines[0], margin + 13, pillarY + 10.5);
+    doc.text(descLines, margin + 13, pillarY + 9.8, { lineHeightFactor: 1.28 });
 
-    pillarY += 15.5;
+    pillarY += pilH + 1.8;
   });
 
   drawPageFooter(1, totalPages, true);
@@ -418,6 +427,13 @@ export async function generateBrochureProposalPdf(
     doc.setTextColor(isSelected ? 255 : 110, isSelected ? 79 : 110, isSelected ? 23 : 115);
     doc.text(service.number, x + 2.5, y + 5.5);
 
+    let titleSize = 7.3;
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(titleSize);
+    while (titleSize > 5.8 && doc.getTextWidth(service.shortTitle) > colW - 11) {
+      titleSize -= 0.3;
+      doc.setFontSize(titleSize);
+    }
     doc.setTextColor(9, 9, 9);
     doc.text(service.shortTitle, x + 8.5, y + 5.5);
   });
@@ -453,17 +469,18 @@ export async function generateBrochureProposalPdf(
     doc.text(`${service.number}  ${service.title.toUpperCase()}`, margin + 6, scopeY + 5.6);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.5);
+    doc.setFontSize(7.4);
     doc.setTextColor(75, 75, 82);
-    const overviewLine = doc.splitTextToSize(service.shortDescription, contentWidth - 12);
-    doc.text(overviewLine[0], margin + 6, scopeY + 10.4);
+    const overviewLines = doc.splitTextToSize(service.shortDescription, contentWidth - 12).slice(0, displayedScopeServices.length <= 4 ? 2 : 1);
+    doc.text(overviewLines, margin + 6, scopeY + 10.2, { lineHeightFactor: 1.28 });
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.1);
+    doc.setFontSize(7);
     doc.setTextColor(255, 79, 23);
     const keyDeliverables = service.deliverables.slice(0, 3).join('   •   ');
     const delivLine = doc.splitTextToSize(`Deliverables: ${keyDeliverables}`, contentWidth - 12);
-    doc.text(delivLine[0], margin + 6, scopeY + 15.6);
+    const delivY = scopeY + 10.2 + overviewLines.length * 3.6 + 1.5;
+    doc.text(delivLine[0], margin + 6, delivY);
 
     scopeY += cardHeight + 2;
   });
@@ -486,15 +503,20 @@ export async function generateBrochureProposalPdf(
     doc.setFillColor(9, 9, 9);
     doc.roundedRect(x, y, projColW, 13.2, 2, 2, 'F');
 
+    const catText = proj.category.toUpperCase();
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(8);
-    doc.setTextColor(255, 255, 255);
-    doc.text(proj.clientName.toUpperCase(), x + 4, y + 5.3);
+    doc.setFontSize(6.5);
+    const catW = doc.getTextWidth(catText);
+    const pNameMaxW = Math.max(30, projColW - catW - 11);
 
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.6);
+    doc.setFontSize(7.8);
+    doc.setTextColor(255, 255, 255);
+    const pNameL = doc.splitTextToSize(proj.clientName.toUpperCase(), pNameMaxW);
+    doc.text(pNameL[0], x + 4, y + 5.3);
+
+    doc.setFontSize(6.5);
     doc.setTextColor(255, 79, 23);
-    doc.text(proj.category.toUpperCase(), x + projColW - 4, y + 5.3, { align: 'right' });
+    doc.text(catText, x + projColW - 4, y + 5.3, { align: 'right' });
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(6.9);
@@ -578,22 +600,24 @@ export async function generateBrochureProposalPdf(
     const y = 38;
     doc.setFillColor(245, 245, 247);
     doc.setDrawColor(225, 225, 230);
-    doc.roundedRect(x, y, stepW, 25, 2, 2, 'FD');
+    doc.roundedRect(x, y, stepW, 27, 2, 2, 'FD');
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.5);
+    doc.setFontSize(7.4);
     doc.setTextColor(255, 79, 23);
-    doc.text(step.number, x + 3, y + 5.5);
+    doc.text(step.number, x + 3, y + 5);
 
-    doc.setFontSize(8);
+    doc.setFontSize(7.2);
     doc.setTextColor(9, 9, 9);
-    doc.text(step.title, x + 3, y + 10.5);
+    const titleLines = doc.splitTextToSize(step.title, stepW - 6);
+    doc.text(titleLines, x + 3, y + 9.4, { lineHeightFactor: 1.2 });
 
+    const descStart = y + 9.4 + titleLines.length * 3.1 + 1.2;
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(6.5);
+    doc.setFontSize(6.3);
     doc.setTextColor(82, 82, 91);
     const stepLines = doc.splitTextToSize(step.description, stepW - 6);
-    doc.text(stepLines.slice(0, 3), x + 3, y + 15);
+    doc.text(stepLines.slice(0, 3), x + 3, descStart, { lineHeightFactor: 1.22 });
   });
 
   // Engagement Models Comparison (no pricing)
@@ -605,7 +629,19 @@ export async function generateBrochureProposalPdf(
   let tierY = 77;
   PROPOSAL_TIERS.forEach((tier) => {
     const isChosen = tier.id === selectedTier.id;
-    const boxH = 31;
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(9.2);
+    const tierNameLines = doc.splitTextToSize(tier.name.toUpperCase(), contentWidth - 74);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.2);
+    const bulletText = tier.deliverables.slice(0, 4).map((d) => `• ${d}`).join('    ');
+    const wrappedBullets = doc.splitTextToSize(bulletText, contentWidth - 10).slice(0, 3);
+
+    const badgeOffset = isChosen ? 6.5 : 1;
+    const headerBottom = 6 + tierNameLines.length * 3.9 + badgeOffset;
+    const boxH = Math.max(30, headerBottom + wrappedBullets.length * 3.5 + 4);
 
     if (isChosen) {
       doc.setFillColor(9, 9, 9);
@@ -619,97 +655,104 @@ export async function generateBrochureProposalPdf(
     doc.roundedRect(margin, tierY, contentWidth, boxH, 2.5, 2.5, 'FD');
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9.5);
+    doc.setFontSize(9.2);
     doc.setTextColor(isChosen ? 255 : 9, isChosen ? 255 : 9, isChosen ? 255 : 9);
-    doc.text(tier.name.toUpperCase(), margin + 5, tierY + 6.5);
+    doc.text(tierNameLines, margin + 5, tierY + 6, { lineHeightFactor: 1.22 });
 
     if (isChosen) {
+      const badgeY = tierY + 6 + tierNameLines.length * 3.8 + 0.5;
       doc.setFillColor(255, 79, 23);
-      doc.roundedRect(margin + 5, tierY + 8.5, 38, 4.8, 1, 1, 'F');
-      doc.setFontSize(6.5);
+      doc.roundedRect(margin + 5, badgeY, 38, 4.5, 1, 1, 'F');
+      doc.setFontSize(6.3);
       doc.setTextColor(255, 255, 255);
-      doc.text('RECOMMENDED FOR YOU', margin + 7, tierY + 11.8);
+      doc.text('RECOMMENDED FOR YOU', margin + 7, badgeY + 3.2);
     }
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.6);
+    doc.setFontSize(7.4);
     doc.setTextColor(255, 79, 23);
-    doc.text(tier.cadence, pageWidth - margin - 5, tierY + 6.5, { align: 'right' });
+    doc.text(tier.cadence, pageWidth - margin - 5, tierY + 6, { align: 'right' });
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.3);
+    doc.setFontSize(7.2);
     doc.setTextColor(isChosen ? 215 : 65, isChosen ? 215 : 65, isChosen ? 220 : 72);
-    const bulletText = tier.deliverables.slice(0, 4).map((d) => `• ${d}`).join('    ');
-    const wrappedBullets = doc.splitTextToSize(bulletText, contentWidth - 10);
-    doc.text(wrappedBullets.slice(0, 3), margin + 5, tierY + 17.5);
+    doc.text(wrappedBullets, margin + 5, tierY + headerBottom + 2.2, { lineHeightFactor: 1.28 });
 
-    tierY += boxH + 3.5;
+    tierY += boxH + 3;
   });
 
   // Tailored Notes & Engagement Details
-  const notesY = tierY + 2;
-  doc.setFillColor(245, 245, 247);
-  doc.setDrawColor(220, 220, 225);
-  doc.roundedRect(margin, notesY, contentWidth, 30, 2, 2, 'FD');
-
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
-  doc.setTextColor(9, 9, 9);
-  doc.text(
-    `PROPOSED TIMELINE & ENGAGEMENT NOTES  (TARGET DURATION: ${options.timeline.toUpperCase()})`,
-    margin + 5,
-    notesY + 6,
-  );
-
+  const notesY = tierY + 1.5;
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(7.6);
-  doc.setTextColor(65, 65, 72);
+  doc.setFontSize(7.5);
   const notesBody =
     options.customNotes.trim() ||
     'Includes dedicated creative direction, bi-weekly strategy syncs, content shoot scheduling in Kathmandu/Pokhara, and transparent monthly KPI reporting.';
-  const splitNotes = doc.splitTextToSize(notesBody, contentWidth - 10);
-  doc.text(splitNotes.slice(0, 3), margin + 5, notesY + 12);
-
+  const splitNotes = doc.splitTextToSize(notesBody, contentWidth - 10).slice(0, 3);
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(7.2);
-  doc.setTextColor(255, 79, 23);
-  doc.text(
+  doc.setFontSize(7);
+  const noteTagLines = doc.splitTextToSize(
     'Custom scope & commercial proposal prepared upon discovery briefing · Production teams in Kathmandu & Pokhara.',
-    margin + 5,
-    notesY + 26,
+    contentWidth - 10,
   );
+  const notesBoxH = Math.max(27, 13 + splitNotes.length * 3.5 + noteTagLines.length * 3.2 + 3);
 
-  // Proposal Approval & Direct Contact Block
-  const signY = notesY + 35;
-  doc.setFillColor(9, 9, 9);
-  doc.roundedRect(margin, signY, contentWidth, 42, 3, 3, 'F');
+  doc.setFillColor(245, 245, 247);
+  doc.setDrawColor(220, 220, 225);
+  doc.roundedRect(margin, notesY, contentWidth, notesBoxH, 2, 2, 'FD');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9.5);
-  doc.setTextColor(255, 79, 23);
-  doc.text('READY TO KICK OFF? CONTACT & PROPOSAL ACCEPTANCE', margin + 6, signY + 8);
+  doc.setFontSize(7.8);
+  doc.setTextColor(9, 9, 9);
+  doc.text(
+    `PROPOSED TIMELINE & ENGAGEMENT NOTES  (TARGET: ${options.timeline.toUpperCase()})`,
+    margin + 5,
+    notesY + 5.8,
+  );
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
-  doc.setTextColor(225, 225, 230);
-  doc.text(`WhatsApp Enquiries: ${SITE_CONFIG.whatsappDisplay}`, margin + 6, signY + 15);
-  doc.text(`Email: ${SITE_CONFIG.email}   |   Web: ${SITE_CONFIG.websiteUrl}`, margin + 6, signY + 20.5);
-  doc.text(
-    'Kathmandu Office: Uttardhoka, Lazimpat   |   Pokhara Office: Damside, Pokhara',
-    margin + 6,
-    signY + 26,
-  );
-
-  // Signature lines
-  doc.setDrawColor(90, 90, 95);
-  doc.line(margin + 6, signY + 35, margin + 78, signY + 35);
-  doc.line(margin + 98, signY + 35, pageWidth - margin - 6, signY + 35);
+  doc.setFontSize(7.5);
+  doc.setTextColor(65, 65, 72);
+  doc.text(splitNotes, margin + 5, notesY + 11.2, { lineHeightFactor: 1.28 });
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7);
+  doc.setTextColor(255, 79, 23);
+  doc.text(noteTagLines, margin + 5, notesY + 11.2 + splitNotes.length * 3.5 + 2.2, { lineHeightFactor: 1.25 });
+
+  // Proposal Approval & Direct Contact Block
+  const signY = notesY + notesBoxH + 3.5;
+  const signH = Math.min(41, 279 - signY);
+  doc.setFillColor(9, 9, 9);
+  doc.roundedRect(margin, signY, contentWidth, signH, 3, 3, 'F');
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(9.2);
+  doc.setTextColor(255, 79, 23);
+  doc.text('READY TO KICK OFF? CONTACT & PROPOSAL ACCEPTANCE', margin + 6, signY + 7.5);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.8);
+  doc.setTextColor(225, 225, 230);
+  doc.text(`WhatsApp Enquiries: ${SITE_CONFIG.whatsappDisplay}   |   Email: ${SITE_CONFIG.email}   |   Web: ${SITE_CONFIG.websiteUrl}`, margin + 6, signY + 14);
+  doc.text(
+    'Kathmandu Office: Uttardhoka, Lazimpat   |   Pokhara Office: Damside, Pokhara',
+    margin + 6,
+    signY + 19.5,
+  );
+
+  // Signature lines
+  const sigLineY = signY + signH - 9;
+  doc.setDrawColor(90, 90, 95);
+  doc.line(margin + 6, sigLineY, margin + 78, sigLineY);
+  doc.line(margin + 96, sigLineY, pageWidth - margin - 6, sigLineY);
+
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(6.8);
   doc.setTextColor(170, 170, 175);
-  doc.text('FOR FUNMEDIA (AUTHORIZED SIGNATORY)', margin + 6, signY + 39);
-  doc.text(`FOR ${clientDisplay.toUpperCase()} (CLIENT ACCEPTANCE)`, margin + 98, signY + 39);
+  doc.text('FOR FUNMEDIA (AUTHORIZED SIGNATORY)', margin + 6, sigLineY + 4.2);
+  const clientSigL = doc.splitTextToSize(`FOR ${clientDisplay.toUpperCase()} (CLIENT ACCEPTANCE)`, 74);
+  doc.text(clientSigL[0], margin + 96, sigLineY + 4.2);
 
   drawPageFooter(totalPages, totalPages, false);
 

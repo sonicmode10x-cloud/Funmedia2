@@ -1,0 +1,56 @@
+import { useNavigate } from 'react-router-dom';
+import { LogOut, ShieldCheck } from 'lucide-react';
+import { SEOHead } from '../components/SEOHead';
+import { setCrmAdminUnlocked } from '../components/CrmAdminGuard';
+import { ZupeeInfluencerCrm } from '../components/ZupeeInfluencerCrm';
+
+export function CrmAdminPage() {
+  const navigate = useNavigate();
+
+  function handleLockCrmAdmin() {
+    setCrmAdminUnlocked(false);
+    navigate('/', { replace: true });
+  }
+
+  return (
+    <>
+      <SEOHead
+        title="CRM Admin — Zupee Nepal Influencer CRM | Funmedia Nepal"
+        description="Dedicated admin panel for managing the Zupee Nepal Influencer Tracking CRM."
+        canonicalPath="/crm-admin"
+        noindex
+      />
+
+      {/* Dedicated CRM Admin Header */}
+      <section className="bg-[#0D0A1A] pt-28 pb-12 text-white sm:pt-32 lg:pt-36 lg:pb-14">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <span className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.2em] text-[#F5C400] uppercase">
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                <span>ZUPEE NEPAL · CRM ADMIN PANEL</span>
+              </span>
+              <h1 className="font-display mt-3 text-4xl leading-[1.02] font-extrabold tracking-tight text-white uppercase sm:text-5xl">
+                Influencer Tracking CRM
+              </h1>
+              <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">
+                Standalone admin workspace for managing the 30-creator roster, backup creators, approvals, cross-platform deliverables, legal clearances, and campaign payouts.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLockCrmAdmin}
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase whitespace-nowrap shrink-0 transition-colors hover:border-[#F5C400] hover:text-[#F5C400]"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <span>Lock &amp; Exit CRM</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <ZupeeInfluencerCrm />
+    </>
+  );
+}

@@ -155,6 +155,20 @@ export function LocationPage({ cityKey }: LocationPageProps) {
                 <p key={paragraph}>{paragraph}</p>
               ))}
             </div>
+
+            <div className="mt-8 border-t border-black/10 pt-6">
+              <h3 className="font-display text-sm font-extrabold tracking-wider text-[#090909] uppercase">
+                Areas We Serve in &amp; Around {location.city}
+              </h3>
+              <ul className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-2 text-xs font-medium text-[#52525B] sm:text-sm">
+                {location.areasServed.map((area) => (
+                  <li key={area} className="flex items-center gap-2">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#FF4F17]" aria-hidden="true" />
+                    <span>{area}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </Reveal>
 
           <Reveal delay={0.08} className="lg:col-span-6">

@@ -382,49 +382,65 @@ export async function downloadArcfoxProposalPdf(
   p2y += 7;
 
   ARCFOX_PROPOSAL.objectives.forEach((obj, idx) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.8);
+    const objLines = doc.splitTextToSize(obj, CONTENT_W - 20);
+    const objH = Math.max(11.6, objLines.length * 4 + 5.2);
+
     setFill(doc, idx % 2 === 0 ? C.softBg : C.white);
     setDraw(doc, C.hairline);
     doc.setLineWidth(0.22);
-    doc.roundedRect(MARGIN, p2y, CONTENT_W, 12.2, 2, 2, 'FD');
+    doc.roundedRect(MARGIN, p2y, CONTENT_W, objH, 2, 2, 'FD');
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8.5);
     setText(doc, C.orange);
-    doc.text(String(idx + 1).padStart(2, '0'), MARGIN + 5, p2y + 7.6);
+    doc.text(String(idx + 1).padStart(2, '0'), MARGIN + 5, p2y + 6.8);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9.2);
+    doc.setFontSize(8.8);
     setText(doc, C.ink);
-    doc.text(obj, MARGIN + 14, p2y + 7.6);
+    doc.text(objLines, MARGIN + 14, p2y + 6.8, { lineHeightFactor: 1.3 });
 
-    p2y += 14.4;
+    p2y += objH + 2.2;
   });
 
   // Bottom Focus Strip
-  p2y += 4;
-  setFill(doc, C.black);
-  doc.roundedRect(MARGIN, p2y, CONTENT_W, 18, 2.5, 2.5, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.5);
-  setText(doc, C.orange);
-  const focusPrefix = 'CORE FOCUS:';
-  doc.text(focusPrefix, MARGIN + 6, p2y + 7.2);
-  const focusOffset = doc.getTextWidth(focusPrefix) + 3;
-  setText(doc, C.white);
-  doc.setFontSize(8.3);
-  doc.text(
-    'Educate EV buyers, build trust across Kathmandu & Pokhara, and drive test-drive enquiries.',
-    MARGIN + 6 + focusOffset,
-    p2y + 7.2,
-  );
+  p2y += 3.5;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
-  setText(doc, C.mutedLight);
-  doc.text(
-    'Uniting automotive cinematography, consistent social brand identity and owned motorsport/creator reach.',
-    MARGIN + 6,
-    p2y + 13.2,
+  const focusPrefix = 'CORE FOCUS:';
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.4);
+  const focusOffset = doc.getTextWidth(focusPrefix) + 3;
+  doc.setFontSize(8.1);
+  const focusBodyLines = doc.splitTextToSize(
+    'Educate EV buyers, build trust across Kathmandu & Pokhara, and drive test-drive enquiries.',
+    CONTENT_W - 12 - focusOffset,
   );
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.8);
+  const focusSubLines = doc.splitTextToSize(
+    'Uniting automotive cinematography, consistent social brand identity and owned motorsport/creator reach.',
+    CONTENT_W - 12,
+  );
+  const focusH = Math.max(18, 6.5 + focusBodyLines.length * 3.8 + focusSubLines.length * 3.6 + 3.5);
+
+  setFill(doc, C.black);
+  doc.roundedRect(MARGIN, p2y, CONTENT_W, focusH, 2.5, 2.5, 'F');
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.4);
+  setText(doc, C.orange);
+  doc.text(focusPrefix, MARGIN + 6, p2y + 7);
+  setText(doc, C.white);
+  doc.setFontSize(8.1);
+  doc.text(focusBodyLines, MARGIN + 6 + focusOffset, p2y + 7, { lineHeightFactor: 1.28 });
+
+  const subFocusY = p2y + 7 + focusBodyLines.length * 3.8 + 1.8;
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(7.8);
+  setText(doc, C.mutedLight);
+  doc.text(focusSubLines, MARGIN + 6, subFocusY, { lineHeightFactor: 1.28 });
 
   drawFooter(doc, currentPage, totalPages, false);
 
@@ -511,17 +527,20 @@ export async function downloadArcfoxProposalPdf(
   });
 
   // Alignment strip at bottom
-  setFill(doc, C.black);
-  doc.roundedRect(MARGIN, p3y, CONTENT_W, 18, 2.5, 2.5, 'F');
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
-  setText(doc, C.white);
-  doc.text(
+  doc.setFontSize(8.6);
+  const alignQuoteLines = doc.splitTextToSize(
     'One unified creative direction across Instagram, Facebook, TikTok, showrooms and launch campaigns.',
-    PAGE_W / 2,
-    p3y + 10.6,
-    { align: 'center' },
+    CONTENT_W - 12,
   );
+  const alignH = Math.max(16, alignQuoteLines.length * 4 + 10);
+  setFill(doc, C.black);
+  doc.roundedRect(MARGIN, p3y, CONTENT_W, alignH, 2.5, 2.5, 'F');
+  setText(doc, C.white);
+  doc.text(alignQuoteLines, PAGE_W / 2, p3y + (alignQuoteLines.length > 1 ? 6.8 : 9.8), {
+    align: 'center',
+    lineHeightFactor: 1.3,
+  });
 
   drawFooter(doc, currentPage, totalPages, false);
 
@@ -686,42 +705,45 @@ export async function downloadArcfoxProposalPdf(
 
   const benColW = (CONTENT_W - 6) / 2;
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8);
+  doc.setFontSize(7.9);
   setText(doc, C.mutedDark);
-  ARCFOX_PROPOSAL.mediaPartnership.benefits.forEach((ben, idx) => {
-    const col = idx % 2;
-    const row = Math.floor(idx / 2);
-    const bx = MARGIN + col * (benColW + 6);
-    const by = p5y + row * 10.5;
-    const bLines = doc.splitTextToSize(`•  ${ben}`, benColW).slice(0, 2);
-    doc.text(bLines, bx, by, { lineHeightFactor: 1.32 });
-  });
-  p5y += 33.5;
+  for (let row = 0; row < Math.ceil(ARCFOX_PROPOSAL.mediaPartnership.benefits.length / 2); row++) {
+    const leftBen = ARCFOX_PROPOSAL.mediaPartnership.benefits[row * 2];
+    const rightBen = ARCFOX_PROPOSAL.mediaPartnership.benefits[row * 2 + 1];
+    const lLines = leftBen ? doc.splitTextToSize(`•  ${leftBen}`, benColW) : [];
+    const rLines = rightBen ? doc.splitTextToSize(`•  ${rightBen}`, benColW) : [];
+    if (lLines.length) doc.text(lLines, MARGIN, p5y, { lineHeightFactor: 1.28 });
+    if (rLines.length) doc.text(rLines, MARGIN + benColW + 6, p5y, { lineHeightFactor: 1.28 });
+    const rowLines = Math.max(lLines.length, rLines.length, 1);
+    p5y += rowLines * 3.6 + 2.2;
+  }
+  p5y += 1.5;
 
+  doc.setFont('helvetica', 'italic');
+  doc.setFontSize(7.5);
+  const termsLines = doc.splitTextToSize(ARCFOX_PROPOSAL.mediaPartnership.termsNote, CONTENT_W - 8);
+  const termsH = Math.max(12.5, termsLines.length * 3.5 + 5.5);
   setFill(doc, C.softBg);
   setDraw(doc, C.hairline);
-  doc.roundedRect(MARGIN, p5y, CONTENT_W, 13.5, 2, 2, 'FD');
-  doc.setFont('helvetica', 'italic');
-  doc.setFontSize(7.6);
+  doc.roundedRect(MARGIN, p5y, CONTENT_W, termsH, 2, 2, 'FD');
   setText(doc, C.mutedDark);
-  const termsLines = doc.splitTextToSize(ARCFOX_PROPOSAL.mediaPartnership.termsNote, CONTENT_W - 8);
-  doc.text(termsLines, MARGIN + 4, p5y + 5.2, { lineHeightFactor: 1.35 });
-  p5y += 18.5;
+  doc.text(termsLines, MARGIN + 4, p5y + 5, { lineHeightFactor: 1.32 });
+  p5y += termsH + 4.5;
 
   setDraw(doc, C.hairline);
   doc.line(MARGIN, p5y, PAGE_W - MARGIN, p5y);
-  p5y += 8;
+  p5y += 6.5;
 
   // Section 7: Optional Add-On Services (2 side-by-side cards)
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11.2);
+  doc.setFontSize(11);
   setText(doc, C.ink);
   doc.text('7. Optional Add-On Services', MARGIN, p5y);
-  p5y += 5.5;
+  p5y += 5;
 
   const addGap = 6;
   const addW = (CONTENT_W - addGap) / 2;
-  const addH = Math.min(106, PAGE_H - 22 - p5y);
+  const addH = Math.min(108, PAGE_H - 21 - p5y);
   ARCFOX_PROPOSAL.addOnServices.forEach((addon, idx) => {
     const ax = MARGIN + idx * (addW + addGap);
     setFill(doc, C.softBg);
@@ -737,51 +759,58 @@ export async function downloadArcfoxProposalPdf(
     doc.text(addon.code, ax + 8.5, p5y + 9.9, { align: 'center' });
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10);
+    doc.setFontSize(9.6);
     setText(doc, C.ink);
-    doc.text(addon.title, ax + 15, p5y + 9.9);
+    const addTitleL = doc.splitTextToSize(addon.title, addW - 19);
+    doc.text(addTitleL, ax + 14.5, p5y + (addTitleL.length > 1 ? 7.6 : 9.8), {
+      lineHeightFactor: 1.2,
+    });
 
+    const introY = p5y + Math.max(17, 7.6 + addTitleL.length * 4 + 2);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(7.8);
+    doc.setFontSize(7.6);
     setText(doc, C.mutedDark);
     const aIntro = doc.splitTextToSize(addon.intro, addW - 9);
-    doc.text(aIntro, ax + 4.5, p5y + 17.5, { lineHeightFactor: 1.34 });
+    doc.text(aIntro, ax + 4.5, introY, { lineHeightFactor: 1.3 });
 
-    let ay = p5y + 18 + aIntro.length * 3.7 + 2.2;
-    doc.setFontSize(7.8);
+    // Measure pricing & note footer first so bullets fit above it safely
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(7.3);
+    const pLines = doc.splitTextToSize(`PRICING: ${addon.pricing}`, addW - 9);
+    doc.setFont('helvetica', 'italic');
+    doc.setFontSize(7);
+    const nLines = addon.note ? doc.splitTextToSize(addon.note, addW - 9) : [];
+
+    const pBlockH = pLines.length * 3.35;
+    const nBlockH = nLines.length ? 2 + nLines.length * 3.15 : 0;
+    const footerBlockH = 4.6 + pBlockH + nBlockH + 2.6;
+    const priceBoxY = p5y + addH - footerBlockH;
+
+    let ay = introY + aIntro.length * 3.5 + 2;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(7.5);
     setText(doc, C.ink);
     addon.items.forEach((item) => {
       const iLines = doc.splitTextToSize(`•  ${item}`, addW - 9);
-      doc.text(iLines, ax + 4.5, ay, { lineHeightFactor: 1.28 });
-      ay += iLines.length * 3.6 + 1.2;
+      if (ay + iLines.length * 3.4 <= priceBoxY - 1.5) {
+        doc.text(iLines, ax + 4.5, ay, { lineHeightFactor: 1.24 });
+      }
+      ay += iLines.length * 3.4 + 1;
     });
-
-    // Measure pricing & note lines dynamically so they never overlap each other or bullets
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.4);
-    const pLines = doc.splitTextToSize(`PRICING: ${addon.pricing}`, addW - 9);
-    doc.setFont('helvetica', 'italic');
-    doc.setFontSize(7.1);
-    const nLines = addon.note ? doc.splitTextToSize(addon.note, addW - 9) : [];
-
-    const pBlockH = pLines.length * 3.45;
-    const nBlockH = nLines.length ? 2.2 + nLines.length * 3.25 : 0;
-    const footerBlockH = 4.8 + pBlockH + nBlockH + 2.8;
-    const priceBoxY = Math.max(ay + 1.5, p5y + addH - footerBlockH);
 
     setDraw(doc, C.hairline);
     doc.line(ax + 4.5, priceBoxY, ax + addW - 4.5, priceBoxY);
 
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.4);
+    doc.setFontSize(7.3);
     setText(doc, C.orange);
-    doc.text(pLines, ax + 4.5, priceBoxY + 4.8, { lineHeightFactor: 1.32 });
+    doc.text(pLines, ax + 4.5, priceBoxY + 4.6, { lineHeightFactor: 1.28 });
 
     if (nLines.length > 0) {
       doc.setFont('helvetica', 'italic');
-      doc.setFontSize(7.1);
+      doc.setFontSize(7);
       setText(doc, C.mutedDark);
-      doc.text(nLines, ax + 4.5, priceBoxY + 4.8 + pBlockH + 1.8, { lineHeightFactor: 1.3 });
+      doc.text(nLines, ax + 4.5, priceBoxY + 4.6 + pBlockH + 1.6, { lineHeightFactor: 1.26 });
     }
   });
 
@@ -1009,30 +1038,42 @@ export async function downloadArcfoxProposalPdf(
   // 2-column 10-feature grid (5 rows)
   const webColGap = 5;
   const webColW = (CONTENT_W - webColGap) / 2;
-  const webRowH = 8.4;
-  web.features.forEach((feature, idx) => {
-    const col = idx % 2;
-    const row = Math.floor(idx / 2);
-    const fx = MARGIN + col * (webColW + webColGap);
-    const fyCell = p7y + row * (webRowH + 1.8);
-
-    setFill(doc, row % 2 === 0 ? C.softBg : C.white);
-    setDraw(doc, C.hairline);
-    doc.setLineWidth(0.2);
-    doc.roundedRect(fx, fyCell, webColW, webRowH, 1.5, 1.5, 'FD');
-
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(7.6);
-    setText(doc, C.orange);
-    doc.text(String(idx + 1).padStart(2, '0'), fx + 3.5, fyCell + 5.6);
-
+  for (let row = 0; row < Math.ceil(web.features.length / 2); row++) {
+    const f1 = web.features[row * 2];
+    const f2 = web.features[row * 2 + 1];
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.1);
-    setText(doc, C.ink);
-    doc.text(feature, fx + 10.5, fyCell + 5.6);
-  });
+    doc.setFontSize(7.9);
+    const l1 = f1 ? doc.splitTextToSize(f1, webColW - 14) : [];
+    const l2 = f2 ? doc.splitTextToSize(f2, webColW - 14) : [];
+    const maxL = Math.max(l1.length, l2.length, 1);
+    const webRowH = maxL > 1 ? 10.6 : 8.2;
 
-  p7y += 5 * (webRowH + 1.8) + 3.5;
+    [
+      { f: f1, lines: l1, idx: row * 2, col: 0 },
+      { f: f2, lines: l2, idx: row * 2 + 1, col: 1 },
+    ].forEach(({ f, lines, idx, col }) => {
+      if (!f) return;
+      const fx = MARGIN + col * (webColW + webColGap);
+      setFill(doc, row % 2 === 0 ? C.softBg : C.white);
+      setDraw(doc, C.hairline);
+      doc.setLineWidth(0.2);
+      doc.roundedRect(fx, p7y, webColW, webRowH, 1.5, 1.5, 'FD');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(7.5);
+      setText(doc, C.orange);
+      doc.text(String(idx + 1).padStart(2, '0'), fx + 3.5, p7y + (lines.length > 1 ? 4.8 : 5.4));
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(7.9);
+      setText(doc, C.ink);
+      doc.text(lines, fx + 10.5, p7y + (lines.length > 1 ? 4.6 : 5.4), { lineHeightFactor: 1.22 });
+    });
+
+    p7y += webRowH + 1.6;
+  }
+
+  p7y += 2;
 
   // Investment: Complimentary Callout Box (dynamically sized for multi-line notes)
   doc.setFont('helvetica', 'normal');
@@ -1283,24 +1324,28 @@ export async function downloadArcfoxProposalPdf(
   b1y += 7;
 
   PROCESS_STEPS.forEach((step) => {
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8.4);
+    const stepLines = doc.splitTextToSize(step.description, CONTENT_W - 46).slice(0, 2);
+    const stepH = stepLines.length > 1 ? 14.5 : 13;
+
     setFill(doc, C.softBg);
-    doc.roundedRect(MARGIN, b1y - 4, CONTENT_W, 13, 2, 2, 'F');
+    doc.roundedRect(MARGIN, b1y - 4, CONTENT_W, stepH, 2, 2, 'F');
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(9);
     setText(doc, C.orange);
-    doc.text(step.number, MARGIN + 4, b1y + 3.8);
+    doc.text(step.number, MARGIN + 4, b1y + 3.5);
 
     setText(doc, C.ink);
-    doc.text(step.title, MARGIN + 13, b1y + 3.8);
+    doc.text(step.title, MARGIN + 13, b1y + 3.5);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.6);
+    doc.setFontSize(8.4);
     setText(doc, C.mutedDark);
-    const stepLine = doc.splitTextToSize(step.description, CONTENT_W - 46)[0];
-    doc.text(stepLine, MARGIN + 43, b1y + 3.8);
+    doc.text(stepLines, MARGIN + 43, b1y + 3, { lineHeightFactor: 1.28 });
 
-    b1y += 15.5;
+    b1y += stepH + 2;
   });
 
   drawFooter(doc, currentPage, totalPages, false);
@@ -1350,10 +1395,10 @@ export async function downloadArcfoxProposalPdf(
 
     const topDeliv = service.deliverables[0];
     if (topDeliv) {
-      doc.setFontSize(7.6);
+      doc.setFontSize(7.5);
       setText(doc, [115, 115, 125]);
-      const delivLine = doc.splitTextToSize(`• ${topDeliv}`, capColW)[0];
-      doc.text(delivLine, x, cardY + 31.5);
+      const delivLines = doc.splitTextToSize(`• ${topDeliv}`, capColW).slice(0, 2);
+      doc.text(delivLines, x, cardY + 30.5, { lineHeightFactor: 1.24 });
     }
   });
 
@@ -1416,40 +1461,49 @@ export async function downloadArcfoxProposalPdf(
     ARCFOX_PROPOSAL.referenceId,
   );
 
-  let fy = 36;
+  let fy = 35;
   PROJECTS.slice(0, 6).forEach((project) => {
+    const tagStr = `${project.category} · ${project.industry}`;
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    const tagW = doc.getTextWidth(tagStr);
+    const nameMaxW = Math.max(45, CONTENT_W - tagW - 8);
+
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(10);
+    doc.setFontSize(9.8);
     setText(doc, C.ink);
-    doc.text(project.clientName, MARGIN, fy);
+    const nameLines = doc.splitTextToSize(project.clientName, nameMaxW);
+    doc.text(nameLines[0], MARGIN, fy);
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.2);
+    doc.setFontSize(8);
     setText(doc, C.orange);
-    doc.text(`${project.category} · ${project.industry}`, PAGE_W - MARGIN, fy, { align: 'right' });
+    doc.text(tagStr, PAGE_W - MARGIN, fy, { align: 'right' });
 
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.6);
+    doc.setFontSize(8.4);
     setText(doc, C.mutedDark);
     const projDesc = doc.splitTextToSize(project.description, CONTENT_W).slice(0, 2);
-    doc.text(projDesc, MARGIN, fy + 4.8, { lineHeightFactor: 1.4 });
+    doc.text(projDesc, MARGIN, fy + 4.5, { lineHeightFactor: 1.36 });
 
-    doc.setFontSize(7.6);
+    doc.setFontSize(7.5);
     setText(doc, [115, 115, 125]);
-    doc.text(
+    const srvLines = doc.splitTextToSize(
       `Services: ${project.servicesProvided.join(' · ')}`,
-      MARGIN,
-      fy + 4.8 + projDesc.length * 4.2 + 1.5,
-    );
+      CONTENT_W,
+    ).slice(0, 2);
+    const srvY = fy + 4.5 + projDesc.length * 4 + 1.2;
+    doc.text(srvLines, MARGIN, srvY, { lineHeightFactor: 1.24 });
 
-    fy += 22.5;
+    fy = srvY + srvLines.length * 3.3 + 4;
     setDraw(doc, C.hairline);
     doc.setLineWidth(0.25);
-    doc.line(MARGIN, fy - 4, PAGE_W - MARGIN, fy - 4);
+    doc.line(MARGIN, fy - 2, PAGE_W - MARGIN, fy - 2);
+    fy += 2;
   });
 
   // Offices & Acceptance Block
-  const signY = 182;
+  const signY = Math.max(fy + 2, 182);
   setFill(doc, C.black);
   doc.roundedRect(MARGIN, signY, CONTENT_W, 90, 3.5, 3.5, 'F');
   setFill(doc, C.orange);
