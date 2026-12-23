@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, FileDown, LogOut, ShieldCheck } from 'lucide-react';
+import { Check, FileDown, LogOut, MessageSquareText, ShieldCheck } from 'lucide-react';
 import { SEOHead } from '../components/SEOHead';
 import { setCrmAdminUnlocked } from '../components/CrmAdminGuard';
+import { OutreachMessageGenerator } from '../components/OutreachMessageGenerator';
 import { ZupeeInfluencerCrm } from '../components/ZupeeInfluencerCrm';
 import {
   CURATED_NEPAL_BACKUP_ROSTER,
@@ -14,6 +15,8 @@ import { downloadZupeeInfluencerListPdf } from '../utils/zupeeInfluencerListPdf'
 export function CrmAdminPage() {
   const navigate = useNavigate();
   const [liveRecords, setLiveRecords] = useState<ZupeeInfluencerRecord[]>([]);
+  const [selectedMessageRecord, setSelectedMessageRecord] =
+    useState<ZupeeInfluencerRecord | null>(null);
   const [pdfSaved, setPdfSaved] = useState(false);
 
   function handleLockCrmAdmin() {
@@ -25,6 +28,17 @@ export function CrmAdminPage() {
     downloadZupeeInfluencerListPdf(liveRecords);
     setPdfSaved(true);
     window.setTimeout(() => setPdfSaved(false), 3000);
+  }
+
+  function scrollToMessageGenerator() {
+    document
+      .getElementById('section-message-generator')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function handleSelectForMessage(record: ZupeeInfluencerRecord) {
+    setSelectedMessageRecord(record);
+    scrollToMessageGenerator();
   }
 
   return (
@@ -49,11 +63,20 @@ export function CrmAdminPage() {
                 Influencer Tracking CRM
               </h1>
               <p className="mt-4 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">
-                Standalone admin workspace for managing the 30-creator roster, backup creators, approvals, cross-platform deliverables, legal clearances, and campaign payouts.
+                Standalone admin workspace for managing the 30-creator roster, backup creators, approvals, cross-platform deliverables, outreach messages, and campaign payouts.
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={scrollToMessageGenerator}
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[#F5C400]/50 bg-[#4C2BBF] px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase whitespace-nowrap shrink-0 transition-colors hover:bg-[#F5C400] hover:text-[#0D0A1A]"
+              >
+                <MessageSquareText className="h-4 w-4" aria-hidden="true" />
+                <span>Message Generator</span>
+              </button>
+
               <button
                 type="button"
                 onClick={handleDownloadPdf}
@@ -90,7 +113,16 @@ export function CrmAdminPage() {
         </div>
       </section>
 
-      <ZupeeInfluencerCrm onRecordsChange={setLiveRecords} />
+      <ZupeeInfluencerCrm
+        onRecordsChange={setLiveRecords}
+        onSelectForMessage={handleSelectForMessage}
+      />
+
+      <OutreachMessageGenerator
+        records={liveRecords}
+        selectedRecord={selectedMessageRecord}
+        onClearSelected={() => setSelectedMessageRecord(null)}
+      />
     </>
   );
 }

@@ -64,10 +64,10 @@ interface TableColumn {
   align?: 'left' | 'right' | 'center';
 }
 
-// Total width = 6+39+28+18+34+19+16+42+20+12+39 = 273mm
+// Total width = 6+45+28+18+34+19+16+42+20+45 = 273mm
 const COLUMNS: TableColumn[] = [
   { key: 'idx', label: '#', width: 6, align: 'center' },
-  { key: 'name', label: 'CREATOR NAME', width: 39 },
+  { key: 'name', label: 'CREATOR NAME', width: 45 },
   { key: 'category', label: 'CATEGORY', width: 28, align: 'center' },
   { key: 'tier', label: 'TIER', width: 18 },
   { key: 'niche', label: 'NICHE', width: 34 },
@@ -75,8 +75,7 @@ const COLUMNS: TableColumn[] = [
   { key: 'followers', label: 'FOLLOWERS', width: 16, align: 'right' },
   { key: 'handles', label: 'HANDLES (IG / TT / FB)', width: 42 },
   { key: 'stage', label: 'STAGE', width: 20 },
-  { key: 'legal', label: 'LEGAL', width: 12, align: 'center' },
-  { key: 'notes', label: 'NOTES', width: 39 },
+  { key: 'notes', label: 'NOTES', width: 45 },
 ];
 
 const TIER_SORT_ORDER: Record<InfluencerTier, number> = {
@@ -241,7 +240,7 @@ function renderRosterSection(
     );
     const stageLines = doc.splitTextToSize(row.stage || '—', COLUMNS[8].width - 2.8);
     const noteLines = doc
-      .splitTextToSize(row.notes || '—', COLUMNS[10].width - 3.0)
+      .splitTextToSize(row.notes || '—', COLUMNS[9].width - 3.0)
       .slice(0, 4);
 
     const maxLines = Math.max(
@@ -360,15 +359,6 @@ function renderRosterSection(
     doc.text(stageLines, cx + 1.4, textTop, { lineHeightFactor: 1.18 });
     cx += COLUMNS[8].width;
 
-    // Legal
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(6.2);
-    setText(doc, row.legalCleared ? C.green : C.amber);
-    doc.text(row.legalCleared ? 'Yes' : 'Pending', cx + COLUMNS[9].width / 2, textTop, {
-      align: 'center',
-    });
-    cx += COLUMNS[9].width;
-
     // Notes
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(6.0);
@@ -416,7 +406,6 @@ export function downloadZupeeInfluencerListPdf(liveRecords?: ZupeeInfluencerReco
 
   const primaryFollowers = primaryRows.reduce((s, r) => s + r.followers, 0);
   const backupFollowers = backupRows.reduce((s, r) => s + r.followers, 0);
-  const legalClearedCount = allRows.filter((r) => r.legalCleared).length;
   const totalFollowers = allRows.reduce((s, r) => s + r.followers, 0);
 
   const generatedDate = new Date().toLocaleDateString('en-US', {
@@ -499,7 +488,7 @@ export function downloadZupeeInfluencerListPdf(liveRecords?: ZupeeInfluencerReco
     {
       label: 'COMBINED FOLLOWER REACH',
       value: formatCompact(totalFollowers),
-      sub: `${legalClearedCount} / ${allRows.length} Legal Cleared`,
+      sub: 'Across Primary & Backup rosters',
     },
   ];
 
@@ -711,8 +700,8 @@ export function downloadZupeeInfluencerListPdf(liveRecords?: ZupeeInfluencerReco
   const guidanceLines = [
     '•  All creator selections, live follower counts, and platform handles are subject to final outreach verification and Client written approval.',
     '•  Each approved creator produces 1 original short-form video published across Instagram Reels, Facebook Reels, and TikTok (90 total placements across 30 primary creators).',
-    '•  Backup creators (including Dance & Entertainment talent) are maintained as standby replacements under Clause 4.3 if any primary creator is unavailable or fails compliance review.',
-    '•  Legal Clearance (Clause 11): Written Nepalese legal clearance is mandatory prior to publishing any branded campaign content. General category rows are intentionally uncoded.',
+    '•  Backup creators (including Dance & Entertainment talent) are maintained as standby replacements under Clause 4.3 if any primary creator is unavailable.',
+    '•  General category rows are intentionally uncoded; all other categories are color-coded consistently across the CRM and PDF directory.',
   ];
   let gy = tY + 10.9;
   guidanceLines.forEach((line) => {

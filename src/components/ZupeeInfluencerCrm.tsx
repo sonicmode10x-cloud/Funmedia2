@@ -5,12 +5,11 @@ import {
   Download,
   ExternalLink,
   FileDown,
+  MessageSquareText,
   Pencil,
   Plus,
   RefreshCw,
   Search,
-  ShieldAlert,
-  ShieldCheck,
   Trash2,
   Upload,
   UserPlus,
@@ -114,6 +113,10 @@ function stageTextColor(stage: CampaignStage): string {
   }
 }
 
+function formatPaymentLabel(status: PaymentStatus): string {
+  return status === 'Pending' ? 'Unpaid' : status;
+}
+
 function paymentTextColor(status: PaymentStatus): string {
   switch (status) {
     case 'Paid':
@@ -121,15 +124,19 @@ function paymentTextColor(status: PaymentStatus): string {
     case 'Partial':
       return 'text-[#B45309]';
     default:
-      return 'text-[#524F62]';
+      return 'text-[#DC2626]';
   }
 }
 
 interface ZupeeInfluencerCrmProps {
   onRecordsChange?: (records: ZupeeInfluencerRecord[]) => void;
+  onSelectForMessage?: (record: ZupeeInfluencerRecord) => void;
 }
 
-function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
+function ZupeeInfluencerCrmInner({
+  onRecordsChange,
+  onSelectForMessage,
+}: ZupeeInfluencerCrmProps) {
   const [records, setRecords] = useState<ZupeeInfluencerRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [fatalError, setFatalError] = useState<Error | null>(null);
@@ -144,8 +151,7 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
   const [tierFilter, setTierFilter] = useState<InfluencerTier | 'ALL'>('ALL');
   const [categoryFilter, setCategoryFilter] = useState<InfluencerCategory | 'ALL'>('ALL');
   const [stageFilter, setStageFilter] = useState<CampaignStage | 'ALL'>('ALL');
-  const [paymentFilter, setPaymentFilter] = useState<PaymentStatus | 'ALL'>('ALL');
-  const [onlyPendingLegal, setOnlyPendingLegal] = useState(false);
+  const [paymentFilter, setPaymentFilter] = useState<PaymentStatus | 'ALL' | 'UNPAID'>('ALL');
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -309,18 +315,6 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
     }
   }
 
-  async function handleToggleLegal(record: ZupeeInfluencerRecord) {
-    setBusyRowId(record.id);
-    setActionError(null);
-    try {
-      await patchInfluencerWorkflow(record.id, { legalCleared: !record.legalCleared });
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to toggle legal clearance.');
-    } finally {
-      setBusyRowId(null);
-    }
-  }
-
   async function handleTogglePlatform(
     record: ZupeeInfluencerRecord,
     platform: 'igPublished' | 'fbPublished' | 'ttPublished',
@@ -446,6 +440,12 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
     const paidFee = primaryRecords
       .filter((r) => r.paymentStatus === 'Paid')
       .reduce((sum, r) => sum + r.agreedFee, 0);
+    const unpaidFee = Math.max(0, allocatedFee - paidFee);
+    const paidCount = primaryRecords.filter((r) => r.paymentStatus === 'Paid').length;
+    const unpaidCount = primaryRecords.length - paidCount;
+    const allPaidCount = records.filter((r) => r.paymentStatus === 'Paid').length;
+    const allPartialCount = records.filter((r) => r.paymentStatus === 'Partial').length;
+    const allUnpaidCount = records.length - allPaidCount;
     const igLive = primaryRecords.filter((r) => r.igPublished).length;
     const fbLive = primaryRecords.filter((r) => r.fbPublished).length;
     const ttLive = primaryRecords.filter((r) => r.ttPublished).length;
@@ -454,7 +454,6 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
     const totalImpressions = primaryRecords.reduce((sum, r) => sum + r.impressions, 0);
     const totalReach = primaryRecords.reduce((sum, r) => sum + r.reach, 0);
     const totalEngagements = primaryRecords.reduce((sum, r) => sum + r.engagements, 0);
-    const legalClearedCount = primaryRecords.filter((r) => r.legalCleared).length;
     const approvedOrBeyond = primaryRecords.filter((r) => r.stage !== 'Shortlisted').length;
     const avgEngagementRate =
       totalImpressions > 0 ? (totalEngagements / totalImpressions) * 100 : 0;
@@ -479,6 +478,12 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
       allocatedFee,
       backupFee,
       paidFee,
+      unpaidFee,
+      paidCount,
+      unpaidCount,
+      allPaidCount,
+      allPartialCount,
+      allUnpaidCount,
       igLive,
       fbLive,
       ttLive,
@@ -487,7 +492,6 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
       totalImpressions,
       totalReach,
       totalEngagements,
-      legalClearedCount,
       approvedOrBeyond,
       avgEngagementRate,
       byTier,
@@ -530,8 +534,13 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
       if (tierFilter !== 'ALL' && r.tier !== tierFilter) return false;
       if (categoryFilter !== 'ALL' && category !== categoryFilter) return false;
       if (stageFilter !== 'ALL' && r.stage !== stageFilter) return false;
-      if (paymentFilter !== 'ALL' && r.paymentStatus !== paymentFilter) return false;
-      if (onlyPendingLegal && r.legalCleared) return false;
+      if (paymentFilter === 'UNPAID' && r.paymentStatus === 'Paid') return false;
+      if (
+        paymentFilter !== 'ALL' &&
+        paymentFilter !== 'UNPAID' &&
+        r.paymentStatus !== paymentFilter
+      )
+        return false;
       if (q) {
         const hay = `${r.name} ${category} ${r.niche} ${r.city} ${r.instagramHandle} ${r.facebookHandle} ${r.tiktokHandle} ${r.notes}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -546,7 +555,6 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
     categoryFilter,
     stageFilter,
     paymentFilter,
-    onlyPendingLegal,
   ]);
 
   const hasActiveFilters =
@@ -555,8 +563,7 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
     tierFilter !== 'ALL' ||
     categoryFilter !== 'ALL' ||
     stageFilter !== 'ALL' ||
-    paymentFilter !== 'ALL' ||
-    onlyPendingLegal;
+    paymentFilter !== 'ALL';
 
   function resetFilters() {
     setSearchQuery('');
@@ -565,7 +572,6 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
     setCategoryFilter('ALL');
     setStageFilter('ALL');
     setPaymentFilter('ALL');
-    setOnlyPendingLegal(false);
   }
 
   return (
@@ -585,8 +591,7 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
             </h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#524F62]">
               Live Firestore tracker aligned with the 30-creator Nano-to-Mid-tier budget (NPR
-              280,000), 90 cross-platform placements, 2-round revision workflow, and Nepal legal
-              clearance gates.
+              280,000), 90 cross-platform placements, and 2-round revision workflow.
             </p>
           </div>
 
@@ -696,8 +701,12 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
               <span aria-hidden="true">·</span>
               <span>Password required</span>
               <span aria-hidden="true">·</span>
-              <span className="font-mono tabular-nums">
-                {stats.legalClearedCount}/{stats.totalCreators} Legal Cleared
+              <span className="font-semibold text-[#15803D] tabular-nums">
+                {stats.paidCount} Paid
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-semibold text-[#DC2626] tabular-nums">
+                {stats.unpaidCount} Unpaid
               </span>
             </div>
           </div>
@@ -822,7 +831,14 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
                   />
                 </div>
                 <div className="mt-2.5 text-xs text-[#524F62] tabular-nums">
-                  Cap {formatNpr(CAMPAIGN_TARGETS.creatorPoolNpr)} · Paid {formatNpr(stats.paidFee)}
+                  Cap {formatNpr(CAMPAIGN_TARGETS.creatorPoolNpr)} ·{' '}
+                  <span className="font-semibold text-[#15803D]">
+                    Paid {formatNpr(stats.paidFee)}
+                  </span>{' '}
+                  ·{' '}
+                  <span className="font-semibold text-[#DC2626]">
+                    Unpaid {formatNpr(stats.unpaidFee)}
+                  </span>
                 </div>
               </div>
 
@@ -988,31 +1004,58 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
                   ))}
                 </select>
 
-                <select
-                  value={paymentFilter}
-                  onChange={(e) => setPaymentFilter(e.target.value as PaymentStatus | 'ALL')}
+                <div
+                  role="group"
                   aria-label="Filter by payment status"
-                  className="min-h-[40px] cursor-pointer rounded-lg border border-[#110D24]/15 bg-[#F7F6FB] px-3 py-2 text-xs font-semibold text-[#110D24] focus:border-[#4C2BBF] focus:outline-none"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#110D24]/15 bg-[#F7F6FB] p-1"
                 >
-                  <option value="ALL">All Payouts</option>
-                  {PAYMENT_STATUSES.map((ps) => (
-                    <option key={ps} value={ps}>
-                      Payout: {ps}
-                    </option>
-                  ))}
-                </select>
-
-                <button
-                  type="button"
-                  onClick={() => setOnlyPendingLegal((prev) => !prev)}
-                  className={`min-h-[40px] cursor-pointer rounded-lg border px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                    onlyPendingLegal
-                      ? 'border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]'
-                      : 'border-[#110D24]/15 bg-[#F7F6FB] text-[#524F62] hover:text-[#110D24]'
-                  }`}
-                >
-                  Needs Legal Clearance
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentFilter('ALL')}
+                    className={`cursor-pointer rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors tabular-nums ${
+                      paymentFilter === 'ALL'
+                        ? 'bg-[#110D24] text-[#F5C400]'
+                        : 'text-[#524F62] hover:text-[#110D24]'
+                    }`}
+                  >
+                    All ({records.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentFilter('Paid')}
+                    className={`cursor-pointer rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors tabular-nums ${
+                      paymentFilter === 'Paid'
+                        ? 'bg-[#15803D] text-white'
+                        : 'text-[#15803D] hover:bg-[#15803D]/10'
+                    }`}
+                  >
+                    Paid ({stats.allPaidCount})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentFilter('UNPAID')}
+                    className={`cursor-pointer rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors tabular-nums ${
+                      paymentFilter === 'UNPAID' || paymentFilter === 'Pending'
+                        ? 'bg-[#DC2626] text-white'
+                        : 'text-[#DC2626] hover:bg-[#DC2626]/10'
+                    }`}
+                  >
+                    Unpaid ({stats.allUnpaidCount})
+                  </button>
+                  {stats.allPartialCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setPaymentFilter('Partial')}
+                      className={`cursor-pointer rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors tabular-nums ${
+                        paymentFilter === 'Partial'
+                          ? 'bg-[#B45309] text-white'
+                          : 'text-[#B45309] hover:bg-[#B45309]/10'
+                      }`}
+                    >
+                      Partial ({stats.allPartialCount})
+                    </button>
+                  )}
+                </div>
 
                 {hasActiveFilters && (
                   <button
@@ -1231,7 +1274,7 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
                         <th className="px-4 py-3">Creator &amp; Handles</th>
                         <th className="px-4 py-3">Tier &amp; Followers</th>
                         <th className="px-4 py-3">Workflow Stage</th>
-                        <th className="px-4 py-3">Compliance &amp; QC</th>
+                        <th className="px-4 py-3">Revisions</th>
                         <th className="px-4 py-3">Placements (IG · FB · TT)</th>
                         <th className="px-4 py-3 text-right">Performance</th>
                         <th className="px-4 py-3 text-right">Fee &amp; Payout</th>
@@ -1336,33 +1379,16 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
                               )}
                             </td>
 
-                            {/* Compliance & QC */}
+                            {/* Revisions */}
                             <td className="px-4 py-3.5">
-                              <button
-                                type="button"
-                                disabled={isLocked || isBusy}
-                                onClick={() => handleToggleLegal(r)}
-                                className={`inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60 ${
-                                  r.legalCleared
-                                    ? 'text-[#15803D] hover:text-[#110D24]'
-                                    : 'text-[#DC2626] hover:text-[#110D24]'
-                                }`}
-                              >
-                                {r.legalCleared ? (
-                                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                                ) : (
-                                  <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-                                )}
-                                <span>{r.legalCleared ? 'Legal Cleared' : 'Clearance Pending'}</span>
-                              </button>
                               <div
-                                className={`mt-1 font-mono text-[11px] tabular-nums ${
+                                className={`font-mono text-xs tabular-nums ${
                                   r.revisionsUsed > CAMPAIGN_TARGETS.includedRevisions
                                     ? 'font-bold text-[#DC2626]'
-                                    : 'text-[#524F62]'
+                                    : 'font-semibold text-[#524F62]'
                                 }`}
                               >
-                                Revisions: {r.revisionsUsed}/{CAMPAIGN_TARGETS.includedRevisions}{' '}
+                                {r.revisionsUsed}/{CAMPAIGN_TARGETS.includedRevisions}{' '}
                                 {r.revisionsUsed > CAMPAIGN_TARGETS.includedRevisions
                                   ? '(Extra)'
                                   : 'incl.'}
@@ -1431,21 +1457,45 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
                               <div className="font-mono text-xs font-bold text-[#110D24] tabular-nums">
                                 {formatNpr(r.agreedFee)}
                               </div>
-                              <select
-                                value={r.paymentStatus}
-                                disabled={isLocked || isBusy}
-                                onChange={(e) =>
-                                  handleQuickPayment(r, e.target.value as PaymentStatus)
-                                }
-                                aria-label={`Payout status for ${r.name}`}
-                                className={`mt-1 cursor-pointer rounded border border-[#110D24]/12 bg-white px-2 py-0.5 text-[11px] font-bold focus:border-[#4C2BBF] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${paymentTextColor(r.paymentStatus)}`}
-                              >
-                                {PAYMENT_STATUSES.map((ps) => (
-                                  <option key={ps} value={ps} className="text-[#110D24]">
-                                    {ps}
-                                  </option>
-                                ))}
-                              </select>
+                              <div className="mt-1.5 inline-flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={isLocked || isBusy}
+                                  onClick={() =>
+                                    handleQuickPayment(
+                                      r,
+                                      r.paymentStatus === 'Paid' ? 'Pending' : 'Paid',
+                                    )
+                                  }
+                                  aria-label={
+                                    r.paymentStatus === 'Paid'
+                                      ? `Mark ${r.name} as Unpaid`
+                                      : `Mark ${r.name} as Paid`
+                                  }
+                                  className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-bold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                                    r.paymentStatus === 'Paid'
+                                      ? 'border border-[#15803D] bg-[#15803D] text-white hover:bg-[#166534]'
+                                      : 'border border-[#DC2626]/35 bg-[#FEF2F2] text-[#DC2626] hover:bg-[#DC2626] hover:text-white'
+                                  }`}
+                                >
+                                  {r.paymentStatus === 'Paid' ? 'Paid' : 'Unpaid'}
+                                </button>
+                                <select
+                                  value={r.paymentStatus}
+                                  disabled={isLocked || isBusy}
+                                  onChange={(e) =>
+                                    handleQuickPayment(r, e.target.value as PaymentStatus)
+                                  }
+                                  aria-label={`Payout status for ${r.name}`}
+                                  className={`cursor-pointer rounded border border-[#110D24]/12 bg-white px-1.5 py-0.5 text-[10px] font-bold focus:border-[#4C2BBF] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${paymentTextColor(r.paymentStatus)}`}
+                                >
+                                  {PAYMENT_STATUSES.map((ps) => (
+                                    <option key={ps} value={ps} className="text-[#110D24]">
+                                      {formatPaymentLabel(ps)}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
                             </td>
 
                             {/* Actions */}
@@ -1470,6 +1520,17 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
                                 </div>
                               ) : (
                                 <div className="inline-flex items-center gap-1.5">
+                                  {onSelectForMessage && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onSelectForMessage(r)}
+                                      title={`Generate outreach messages for ${r.name}`}
+                                      aria-label={`Generate outreach messages for ${r.name}`}
+                                      className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-[#4C2BBF]/25 bg-[#EDE9FE]/55 text-[#4C2BBF] transition-colors hover:bg-[#4C2BBF] hover:text-white"
+                                    >
+                                      <MessageSquareText className="h-3.5 w-3.5" aria-hidden="true" />
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
                                     disabled={isLocked || isBusy}
@@ -1673,7 +1734,7 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
                   >
                     {PAYMENT_STATUSES.map((ps) => (
                       <option key={ps} value={ps}>
-                        {ps}
+                        {formatPaymentLabel(ps)}
                       </option>
                     ))}
                   </select>
@@ -1726,12 +1787,12 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
                 </div>
               </div>
 
-              {/* Workflow, Legal & Revisions */}
+              {/* Workflow & Revisions */}
               <div className="border-t border-[#110D24]/10 pt-5">
                 <div className="text-xs font-bold tracking-wider text-[#4C2BBF] uppercase">
-                  Workflow, Revisions &amp; Nepal Compliance
+                  Workflow &amp; Revisions
                 </div>
-                <div className="mt-3 grid gap-4 sm:grid-cols-3">
+                <div className="mt-3 grid gap-4 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-semibold text-[#524F62]">Stage</label>
                     <select
@@ -1766,20 +1827,6 @@ function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
                       }
                       className="mt-1 w-full rounded-lg border border-[#110D24]/15 px-3 py-2 font-mono text-xs text-[#110D24] tabular-nums focus:border-[#4C2BBF] focus:outline-none"
                     />
-                  </div>
-
-                  <div className="flex items-end pb-1.5">
-                    <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-[#110D24]">
-                      <input
-                        type="checkbox"
-                        checked={formData.legalCleared}
-                        onChange={(e) =>
-                          setFormData({ ...formData, legalCleared: e.target.checked })
-                        }
-                        className="h-4 w-4 rounded border-[#110D24]/30 accent-[#4C2BBF]"
-                      />
-                      <span>Legal Clearance Verified</span>
-                    </label>
                   </div>
                 </div>
               </div>
