@@ -4,12 +4,15 @@ import {
   Check,
   Download,
   ExternalLink,
+  FileDown,
   Pencil,
   Plus,
+  RefreshCw,
   Search,
   ShieldAlert,
   ShieldCheck,
   Trash2,
+  Upload,
   UserPlus,
   Users,
   X,
@@ -18,14 +21,20 @@ import {
   addBackupTag,
   CAMPAIGN_STAGES,
   CAMPAIGN_TARGETS,
+  CATEGORY_STYLE_MAP,
+  classifyInfluencerCategory,
   CURATED_NEPAL_BACKUP_ROSTER,
   CURATED_NEPAL_ROSTER,
   createInfluencer,
+  DANCE_ENTERTAINMENT_TARGET_COUNT,
+  DANCE_ENTERTAINMENT_TARGET_PCT,
   deleteInfluencerRecord,
   exportInfluencersCsv,
   FIELD_LIMITS,
+  getDanceEntertainmentStats,
   getMissingBackupCreators,
   getMissingCuratedCreators,
+  INFLUENCER_CATEGORIES,
   INFLUENCER_TIERS,
   isBackupCreator,
   loadCuratedBackupRoster,
@@ -35,15 +44,19 @@ import {
   PAYMENT_STATUSES,
   stripBackupTag,
   subscribeToInfluencers,
+  syncCurated50PercentRoster,
   TIER_CONFIG,
   updateInfluencerFull,
   validateInfluencerInput,
   type CampaignStage,
+  type InfluencerCategory,
   type InfluencerTier,
   type PaymentStatus,
   type ZupeeInfluencerInput,
   type ZupeeInfluencerRecord,
 } from '../services/zupeeInfluencerCrm';
+import { downloadZupeeInfluencerListPdf } from '../utils/zupeeInfluencerListPdf';
+import { BulkAddCreatorsModal } from './BulkAddCreatorsModal';
 import { CrmErrorBoundary } from './CrmErrorBoundary';
 
 function formatNpr(amount: number): string {
@@ -112,23 +125,31 @@ function paymentTextColor(status: PaymentStatus): string {
   }
 }
 
-function ZupeeInfluencerCrmInner() {
+interface ZupeeInfluencerCrmProps {
+  onRecordsChange?: (records: ZupeeInfluencerRecord[]) => void;
+}
+
+function ZupeeInfluencerCrmInner({ onRecordsChange }: ZupeeInfluencerCrmProps) {
   const [records, setRecords] = useState<ZupeeInfluencerRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [fatalError, setFatalError] = useState<Error | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [seeding, setSeeding] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [pdfSaved, setPdfSaved] = useState(false);
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
   const [rosterFilter, setRosterFilter] = useState<'ALL' | 'PRIMARY' | 'BACKUP'>('ALL');
   const [tierFilter, setTierFilter] = useState<InfluencerTier | 'ALL'>('ALL');
+  const [categoryFilter, setCategoryFilter] = useState<InfluencerCategory | 'ALL'>('ALL');
   const [stageFilter, setStageFilter] = useState<CampaignStage | 'ALL'>('ALL');
   const [paymentFilter, setPaymentFilter] = useState<PaymentStatus | 'ALL'>('ALL');
   const [onlyPendingLegal, setOnlyPendingLegal] = useState(false);
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false);
+  const [bulkModalOpen, setBulkModalOpen] = useState(false);
   const [editingRecord, setEditingRecord] = useState<ZupeeInfluencerRecord | null>(null);
   const [formData, setFormData] = useState<ZupeeInfluencerInput>(createEmptyInput());
   const [formError, setFormError] = useState<string | null>(null);
@@ -152,6 +173,7 @@ function ZupeeInfluencerCrmInner() {
     const unsubscribe = subscribeToInfluencers(
       (items) => {
         setRecords(items);
+        onRecordsChange?.(items);
         setLoading(false);
 
         const missingPrimary = getMissingCuratedCreators(items);
@@ -161,13 +183,13 @@ function ZupeeInfluencerCrmInner() {
           autoLoadedPrimaryRef.current = true;
           const alreadySeededPrimary =
             typeof window !== 'undefined' &&
-            window.localStorage.getItem('zupee_nepal_30_roster_loaded') === '1';
+            window.localStorage.getItem('zupee_nepal_70_70de_roster_loaded') === '1';
           if (!alreadySeededPrimary && missingPrimary.length > 0) {
             setSeeding(true);
             loadCuratedNepalRoster(items)
               .then(() => {
                 if (typeof window !== 'undefined') {
-                  window.localStorage.setItem('zupee_nepal_30_roster_loaded', '1');
+                  window.localStorage.setItem('zupee_nepal_70_70de_roster_loaded', '1');
                 }
               })
               .catch((err) => {
@@ -179,29 +201,10 @@ function ZupeeInfluencerCrmInner() {
                 setSeeding(false);
               });
           }
-        } else if (!autoLoadedBackupRef.current && missingBackup.length > 0) {
-          autoLoadedBackupRef.current = true;
-          const alreadySeededBackup =
-            typeof window !== 'undefined' &&
-            window.localStorage.getItem('zupee_nepal_30_backup_loaded') === '1';
-          if (!alreadySeededBackup) {
-            setSeeding(true);
-            loadCuratedBackupRoster(items)
-              .then(() => {
-                if (typeof window !== 'undefined') {
-                  window.localStorage.setItem('zupee_nepal_30_backup_loaded', '1');
-                }
-              })
-              .catch((err) => {
-                setActionError(
-                  err instanceof Error ? err.message : 'Failed to load 30 backup creators.',
-                );
-              })
-              .finally(() => {
-                setSeeding(false);
-              });
-          }
         }
+        // Intentionally avoid auto-appending onto populated workspaces so user-managed 50/50 mixes stay intact.
+        void autoLoadedBackupRef;
+        void missingBackup;
       },
       (err) => {
         setLoading(false);
@@ -379,10 +382,38 @@ function ZupeeInfluencerCrmInner() {
     try {
       await loadCuratedBackupRoster(records);
       if (typeof window !== 'undefined') {
-        window.localStorage.setItem('zupee_nepal_30_backup_loaded', '1');
+        window.localStorage.setItem('zupee_nepal_70_70de_backup_loaded', '1');
       }
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Failed to load 30 backup creators.');
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : `Failed to load ${CURATED_NEPAL_BACKUP_ROSTER.length} backup creators.`,
+      );
+    } finally {
+      setSeeding(false);
+    }
+  }
+
+  async function handleSync50PercentRoster() {
+    if (seeding) return;
+    setSeeding(true);
+    setActionError(null);
+    setSyncNotice(null);
+    try {
+      const result = await syncCurated50PercentRoster(records);
+      if (typeof window !== 'undefined') {
+        window.localStorage.setItem('zupee_nepal_70_70de_roster_loaded', '1');
+        window.localStorage.setItem('zupee_nepal_70_70de_backup_loaded', '1');
+      }
+      setSyncNotice(
+        `Synced ${result.added} creators (24 Dance + 25 Entertainment = 70% D&E).`,
+      );
+      window.setTimeout(() => setSyncNotice(null), 6000);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : 'Failed to sync 70-creator 70% D&E roster.',
+      );
     } finally {
       setSeeding(false);
     }
@@ -463,28 +494,66 @@ function ZupeeInfluencerCrmInner() {
     };
   }, [records]);
 
+  const categoryCounts = useMemo(() => {
+    const counts: Record<InfluencerCategory, number> = {
+      Dance: 0,
+      Entertainment: 0,
+      'Sports & Athletics': 0,
+      'Fitness & Gym': 0,
+      'Adventure & Outdoor': 0,
+      'Wellness & Nutrition': 0,
+      General: 0,
+    };
+    for (const r of records) {
+      counts[classifyInfluencerCategory(r.niche)] += 1;
+    }
+    return counts;
+  }, [records]);
+
+  const danceEntMix = useMemo(() => {
+    const primary = records.filter((r) => !isBackupCreator(r));
+    const backup = records.filter((r) => isBackupCreator(r));
+    return {
+      all: getDanceEntertainmentStats(records),
+      primary: getDanceEntertainmentStats(primary),
+      backup: getDanceEntertainmentStats(backup),
+    };
+  }, [records]);
+
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return records.filter((r) => {
       const backup = isBackupCreator(r);
+      const category = classifyInfluencerCategory(r.niche);
       if (rosterFilter === 'PRIMARY' && backup) return false;
       if (rosterFilter === 'BACKUP' && !backup) return false;
       if (tierFilter !== 'ALL' && r.tier !== tierFilter) return false;
+      if (categoryFilter !== 'ALL' && category !== categoryFilter) return false;
       if (stageFilter !== 'ALL' && r.stage !== stageFilter) return false;
       if (paymentFilter !== 'ALL' && r.paymentStatus !== paymentFilter) return false;
       if (onlyPendingLegal && r.legalCleared) return false;
       if (q) {
-        const hay = `${r.name} ${r.niche} ${r.city} ${r.instagramHandle} ${r.facebookHandle} ${r.tiktokHandle} ${r.notes}`.toLowerCase();
+        const hay = `${r.name} ${category} ${r.niche} ${r.city} ${r.instagramHandle} ${r.facebookHandle} ${r.tiktokHandle} ${r.notes}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [records, searchQuery, rosterFilter, tierFilter, stageFilter, paymentFilter, onlyPendingLegal]);
+  }, [
+    records,
+    searchQuery,
+    rosterFilter,
+    tierFilter,
+    categoryFilter,
+    stageFilter,
+    paymentFilter,
+    onlyPendingLegal,
+  ]);
 
   const hasActiveFilters =
     searchQuery.trim() !== '' ||
     rosterFilter !== 'ALL' ||
     tierFilter !== 'ALL' ||
+    categoryFilter !== 'ALL' ||
     stageFilter !== 'ALL' ||
     paymentFilter !== 'ALL' ||
     onlyPendingLegal;
@@ -493,6 +562,7 @@ function ZupeeInfluencerCrmInner() {
     setSearchQuery('');
     setRosterFilter('ALL');
     setTierFilter('ALL');
+    setCategoryFilter('ALL');
     setStageFilter('ALL');
     setPaymentFilter('ALL');
     setOnlyPendingLegal(false);
@@ -521,7 +591,7 @@ function ZupeeInfluencerCrmInner() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {missingCuratedCount > 0 && !loading && (
+            {!loading && records.length === 0 && missingCuratedCount > 0 && (
               <button
                 type="button"
                 onClick={handleLoadCuratedRoster}
@@ -529,17 +599,11 @@ function ZupeeInfluencerCrmInner() {
                 className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-[#4C2BBF]/30 bg-white px-4 py-2.5 text-xs font-bold tracking-wider text-[#4C2BBF] uppercase whitespace-nowrap shrink-0 transition-colors hover:bg-[#4C2BBF] hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <UserPlus className="h-4 w-4" aria-hidden="true" />
-                <span>
-                  {seeding
-                    ? 'Loading...'
-                    : missingCuratedCount === CURATED_NEPAL_ROSTER.length
-                      ? 'Load 30 Primary'
-                      : `Add ${missingCuratedCount} Primary`}
-                </span>
+                <span>{seeding ? 'Loading...' : 'Load 30 Primary'}</span>
               </button>
             )}
 
-            {missingBackupCount > 0 && !loading && (
+            {!loading && records.length === 0 && missingBackupCount > 0 && (
               <button
                 type="button"
                 onClick={handleLoadBackupRoster}
@@ -550,12 +614,27 @@ function ZupeeInfluencerCrmInner() {
                 <span>
                   {seeding
                     ? 'Loading...'
-                    : missingBackupCount === CURATED_NEPAL_BACKUP_ROSTER.length
-                      ? 'Load 30 Backups'
-                      : `Add ${missingBackupCount} Backups`}
+                    : `Load ${CURATED_NEPAL_BACKUP_ROSTER.length} Backups`}
                 </span>
               </button>
             )}
+
+            {!loading &&
+              records.length > 0 &&
+              (!danceEntMix.all.meetsTarget || records.length !== 70) && (
+                <button
+                  type="button"
+                  onClick={handleSync50PercentRoster}
+                  disabled={seeding}
+                  className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-[#F5C400] px-4 py-2.5 text-xs font-bold tracking-wider text-[#0D0A1A] uppercase whitespace-nowrap shrink-0 transition-colors hover:bg-[#110D24] hover:text-[#F5C400] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <RefreshCw
+                    className={`h-4 w-4 ${seeding ? 'animate-spin' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span>{seeding ? 'Syncing 70%...' : 'Apply 70% D&E (70)'}</span>
+                </button>
+              )}
 
             <button
               type="button"
@@ -564,6 +643,37 @@ function ZupeeInfluencerCrmInner() {
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               <span>Add Creator</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setBulkModalOpen(true)}
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg border border-[#110D24]/20 bg-white px-4 py-2.5 text-xs font-bold tracking-wider text-[#110D24] uppercase whitespace-nowrap shrink-0 transition-colors hover:border-[#4C2BBF] hover:text-[#4C2BBF]"
+            >
+              <Upload className="h-4 w-4" aria-hidden="true" />
+              <span>Bulk Add</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                downloadZupeeInfluencerListPdf(records);
+                setPdfSaved(true);
+                window.setTimeout(() => setPdfSaved(false), 3000);
+              }}
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-[#4C2BBF] px-4 py-2.5 text-xs font-bold tracking-wider text-white uppercase whitespace-nowrap shrink-0 transition-colors hover:bg-[#3e22a0]"
+            >
+              {pdfSaved ? (
+                <>
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  <span>PDF Downloaded</span>
+                </>
+              ) : (
+                <>
+                  <FileDown className="h-4 w-4" aria-hidden="true" />
+                  <span>Download PDF</span>
+                </>
+              )}
             </button>
 
             <button
@@ -579,18 +689,67 @@ function ZupeeInfluencerCrmInner() {
         </div>
 
         <div className="mt-7 space-y-6">
-          {/* Open Public Workspace Summary Line */}
+          {/* Protected Workspace Summary Line */}
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[#524F62]">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-[#110D24]">Public Live Workspace</span>
+              <span className="font-semibold text-[#110D24]">Protected CRM Admin Workspace</span>
               <span aria-hidden="true">·</span>
-              <span>No login or password required</span>
+              <span>Password required</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono tabular-nums">
                 {stats.legalClearedCount}/{stats.totalCreators} Legal Cleared
               </span>
             </div>
           </div>
+
+            {syncNotice && (
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-[#15803D]/30 bg-[#F0FDF4] px-4 py-3 text-xs font-semibold text-[#14532D]">
+                <span className="inline-flex items-center gap-2">
+                  <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{syncNotice}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSyncNotice(null)}
+                  className="cursor-pointer text-[#14532D] hover:text-[#110D24]"
+                  aria-label="Dismiss notice"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+
+            {!loading &&
+              records.length > 0 &&
+              (!danceEntMix.all.meetsTarget || records.length !== 70) && (
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#F5C400] bg-[#FFFBEB] px-5 py-4 text-[#110D24]">
+                  <div className="space-y-1">
+                    <p className="text-xs font-bold tracking-wider text-[#B45309] uppercase">
+                      Saved database is out of date ({records.length} creators ·{' '}
+                      {categoryCounts.Dance} Dance · {categoryCounts.Entertainment} Entertainment)
+                    </p>
+                    <p className="text-xs text-[#524F62]">
+                      Replace the live Firestore list with the updated 70-creator roster (
+                      <strong>24 Dance + 25 Entertainment = 70.0%</strong>, 30 Primary at NPR
+                      280,000 + 40 Backup).
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={seeding}
+                    onClick={handleSync50PercentRoster}
+                    className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-lg bg-[#110D24] px-4 py-2 text-xs font-bold tracking-wider text-[#F5C400] uppercase whitespace-nowrap shrink-0 transition-colors hover:bg-[#4C2BBF] hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <RefreshCw
+                      className={`h-3.5 w-3.5 ${seeding ? 'animate-spin' : ''}`}
+                      aria-hidden="true"
+                    />
+                    <span>
+                      {seeding ? 'Updating Database...' : 'Apply 70% D&E Roster Now (70)'}
+                    </span>
+                  </button>
+                </div>
+              )}
 
             {actionError && (
               <div className="flex items-center justify-between gap-4 rounded-xl border border-[#DC2626]/25 bg-[#FEF2F2] px-4 py-3 text-xs font-medium text-[#991B1B]">
@@ -816,6 +975,20 @@ function ZupeeInfluencerCrmInner() {
                 </div>
 
                 <select
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value as InfluencerCategory | 'ALL')}
+                  aria-label="Filter by category"
+                  className="min-h-[40px] cursor-pointer rounded-lg border border-[#110D24]/15 bg-[#F7F6FB] px-3 py-2 text-xs font-semibold text-[#110D24] focus:border-[#4C2BBF] focus:outline-none"
+                >
+                  <option value="ALL">All Categories</option>
+                  {INFLUENCER_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat} ({categoryCounts[cat]})
+                    </option>
+                  ))}
+                </select>
+
+                <select
                   value={paymentFilter}
                   onChange={(e) => setPaymentFilter(e.target.value as PaymentStatus | 'ALL')}
                   aria-label="Filter by payment status"
@@ -886,6 +1059,100 @@ function ZupeeInfluencerCrmInner() {
                     </button>
                   );
                 })}
+              </div>
+
+              {/* Category Color Key / Filter Strip (General left intentionally uncoded) */}
+              <div className="space-y-3 border-t border-[#110D24]/8 pt-3">
+                <div
+                  role="group"
+                  aria-label="Category color legend and quick filter"
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <span className="mr-1 text-[11px] font-bold tracking-[0.12em] text-[#524F62] uppercase">
+                    Categories:
+                  </span>
+                  {INFLUENCER_CATEGORIES.map((cat) => {
+                    const style = CATEGORY_STYLE_MAP[cat];
+                    const active = categoryFilter === cat;
+                    const count = categoryCounts[cat];
+
+                    if (!style.coded) {
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setCategoryFilter(active ? 'ALL' : cat)}
+                          className={`cursor-pointer px-1.5 py-1 text-[11px] whitespace-nowrap transition-colors tabular-nums ${
+                            active
+                              ? 'font-bold text-[#110D24] underline underline-offset-4'
+                              : 'font-medium text-[#524F62] hover:text-[#110D24]'
+                          }`}
+                          title="General category (intentionally uncoded)"
+                        >
+                          {cat} ({count})
+                        </button>
+                      );
+                    }
+
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setCategoryFilter(active ? 'ALL' : cat)}
+                        className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold whitespace-nowrap transition-all tabular-nums ${
+                          style.badgeClass
+                        } ${active ? 'ring-2 ring-[#110D24]/30 ring-offset-1' : 'hover:opacity-85'}`}
+                      >
+                        <span
+                          className={`h-2 w-2 rounded-full ${style.dotClass}`}
+                          aria-hidden="true"
+                        />
+                        <span>{cat}</span>
+                        <span className="font-mono opacity-80">{count}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Dance & Entertainment 70% Target Tracker + Safe Two-Step Sync */}
+                {!loading && (
+                  <div
+                    className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-xs ${
+                      danceEntMix.all.meetsTarget
+                        ? 'border-[#15803D]/25 bg-[#F0FDF4] text-[#14532D]'
+                        : 'border-[#B45309]/30 bg-[#FFFBEB] text-[#78350F]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="font-bold tracking-wider uppercase">
+                        Dance + Entertainment Target ({DANCE_ENTERTAINMENT_TARGET_PCT}% · {DANCE_ENTERTAINMENT_TARGET_COUNT}/70):
+                      </span>
+                      <span className="font-mono font-extrabold tabular-nums">
+                        {danceEntMix.all.percentage}% ({danceEntMix.all.combined}/{danceEntMix.all.total})
+                      </span>
+                      <span className="font-mono text-[11px] opacity-85 tabular-nums">
+                        Primary {danceEntMix.primary.combined}/{danceEntMix.primary.total} (
+                        {danceEntMix.primary.percentage}%) · Backup {danceEntMix.backup.combined}/
+                        {danceEntMix.backup.total} ({danceEntMix.backup.percentage}%)
+                      </span>
+                    </div>
+
+                    {(!danceEntMix.all.meetsTarget || records.length !== 70) && (
+                      <button
+                        type="button"
+                        disabled={seeding}
+                        onClick={handleSync50PercentRoster}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-md bg-[#110D24] px-3 py-1.5 text-[11px] font-bold text-[#F5C400] uppercase whitespace-nowrap transition-colors hover:bg-[#4C2BBF] hover:text-white disabled:opacity-60"
+                      >
+                        <RefreshCw
+                          className={`h-3 w-3 ${seeding ? 'animate-spin' : ''}`}
+                          aria-hidden="true"
+                        />
+                        <span>{seeding ? 'Updating...' : 'Apply 70% D&E Roster (70)'}</span>
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -981,6 +1248,8 @@ function ZupeeInfluencerCrmInner() {
                           (r.ttPublished ? 1 : 0);
 
                         const isBackup = isBackupCreator(r);
+                        const category = classifyInfluencerCategory(r.niche);
+                        const catStyle = CATEGORY_STYLE_MAP[category];
 
                         return (
                           <tr
@@ -991,7 +1260,7 @@ function ZupeeInfluencerCrmInner() {
                           >
                             {/* Creator & Handles */}
                             <td className="px-4 py-3.5">
-                              <div className="flex flex-wrap items-baseline gap-2">
+                              <div className="flex flex-wrap items-center gap-2">
                                 <span className="font-semibold text-[#110D24]">{r.name}</span>
                                 {isBackup && (
                                   <span className="font-mono text-[10px] font-bold tracking-wider text-[#B45309] uppercase">
@@ -999,8 +1268,25 @@ function ZupeeInfluencerCrmInner() {
                                   </span>
                                 )}
                               </div>
-                              <div className="mt-0.5 text-xs text-[#524F62]">
-                                {r.niche} · {r.city}
+                              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#524F62]">
+                                {catStyle.coded ? (
+                                  <span
+                                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold whitespace-nowrap ${catStyle.badgeClass}`}
+                                  >
+                                    <span
+                                      className={`h-1.5 w-1.5 rounded-full ${catStyle.dotClass}`}
+                                      aria-hidden="true"
+                                    />
+                                    <span>{category}</span>
+                                  </span>
+                                ) : (
+                                  <span className="text-[11px] font-medium text-[#524F62]">
+                                    {category}
+                                  </span>
+                                )}
+                                <span className="text-[11px]">
+                                  {r.niche} · {r.city}
+                                </span>
                               </div>
                               <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 font-mono text-[11px] text-[#524F62]">
                                 {r.instagramHandle && (
@@ -1627,14 +1913,29 @@ function ZupeeInfluencerCrmInner() {
           </div>
         </div>
       )}
+
+      {/* Bulk Add Creators Modal */}
+      {bulkModalOpen && (
+        <BulkAddCreatorsModal
+          existingRecords={records}
+          onClose={() => setBulkModalOpen(false)}
+          onSuccess={(addedCount) => {
+            setBulkModalOpen(false);
+            setSyncNotice(
+              `Added ${addedCount} ${addedCount === 1 ? 'creator' : 'creators'} in bulk.`,
+            );
+            window.setTimeout(() => setSyncNotice(null), 6000);
+          }}
+        />
+      )}
     </section>
   );
 }
 
-export function ZupeeInfluencerCrm() {
+export function ZupeeInfluencerCrm(props: ZupeeInfluencerCrmProps = {}) {
   return (
     <CrmErrorBoundary>
-      <ZupeeInfluencerCrmInner />
+      <ZupeeInfluencerCrmInner {...props} />
     </CrmErrorBoundary>
   );
 }

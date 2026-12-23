@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Check, Download, Lock, Mail, MapPin, MessageCircle, Printer } from 'lucide-react';
+import { ArrowUpRight, Check, Download, FileDown, Lock, Mail, MapPin, MessageCircle, Printer } from 'lucide-react';
 import { Breadcrumbs } from '../components/Breadcrumbs';
 import { Reveal } from '../components/Reveal';
 import { SEOHead } from '../components/SEOHead';
@@ -12,6 +12,11 @@ import { ZUPEE_INFLUENCER_PROPOSAL } from '../data/zupeeInfluencerProposal';
 import { trackEvent } from '../utils/analytics';
 import { buildBreadcrumbSchema, getCanonicalUrl } from '../utils/seo';
 import { getWhatsAppUrl } from '../utils/whatsapp';
+import {
+  CURATED_NEPAL_BACKUP_ROSTER,
+  CURATED_NEPAL_ROSTER,
+} from '../services/zupeeInfluencerCrm';
+import { downloadZupeeInfluencerListPdf } from '../utils/zupeeInfluencerListPdf';
 import {
   downloadZupeeInfluencerProposalPdf,
   ZUPEE_INFLUENCER_PROPOSAL_TOTAL_PAGES,
@@ -289,13 +294,26 @@ export function ZupeeInfluencerProposalPage() {
               </p>
             </div>
           </div>
-          <Link
-            to="/crm-admin"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#4C2BBF] px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase whitespace-nowrap shrink-0 transition-colors hover:bg-[#3e22a0]"
-          >
-            <span>Open CRM Admin</span>
-            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => downloadZupeeInfluencerListPdf()}
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[#4C2BBF]/30 bg-white px-5 py-2.5 text-xs font-bold tracking-wider text-[#4C2BBF] uppercase whitespace-nowrap shrink-0 transition-colors hover:border-[#4C2BBF] hover:bg-[#4C2BBF] hover:text-white"
+            >
+              <FileDown className="h-4 w-4" aria-hidden="true" />
+              <span>
+                Download Roster PDF (
+                {CURATED_NEPAL_ROSTER.length + CURATED_NEPAL_BACKUP_ROSTER.length})
+              </span>
+            </button>
+            <Link
+              to="/crm-admin"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#4C2BBF] px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase whitespace-nowrap shrink-0 transition-colors hover:bg-[#3e22a0]"
+            >
+              <span>Open CRM Admin</span>
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
         </div>
       </section>
 

@@ -39,6 +39,165 @@ export type CampaignStage = (typeof CAMPAIGN_STAGES)[number];
 export const PAYMENT_STATUSES = ['Pending', 'Partial', 'Paid'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
+export const INFLUENCER_CATEGORIES = [
+  'Dance',
+  'Entertainment',
+  'Sports & Athletics',
+  'Fitness & Gym',
+  'Adventure & Outdoor',
+  'Wellness & Nutrition',
+  'General',
+] as const;
+export type InfluencerCategory = (typeof INFLUENCER_CATEGORIES)[number];
+
+export type RgbColor = readonly [number, number, number];
+
+export interface CategoryStyle {
+  label: InfluencerCategory;
+  /** True when the category should be visually color-coded. General stays uncoded. */
+  coded: boolean;
+  /** Tailwind classes for non-coded or color-coded badge display. */
+  badgeClass: string;
+  /** Dot/swatch class for legend indicators. */
+  dotClass: string;
+  /** PDF RGB colors (unused when coded is false). */
+  pdfText: RgbColor;
+  pdfFill: RgbColor;
+  pdfBorder: RgbColor;
+}
+
+export const CATEGORY_STYLE_MAP: Record<InfluencerCategory, CategoryStyle> = {
+  Dance: {
+    label: 'Dance',
+    coded: true,
+    badgeClass: 'border-[#F472B6] bg-[#FCE7F3] text-[#BE185D]',
+    dotClass: 'bg-[#BE185D]',
+    pdfText: [190, 24, 93],
+    pdfFill: [252, 231, 243],
+    pdfBorder: [244, 114, 182],
+  },
+  Entertainment: {
+    label: 'Entertainment',
+    coded: true,
+    badgeClass: 'border-[#A78BFA] bg-[#EDE9FE] text-[#6D28D9]',
+    dotClass: 'bg-[#6D28D9]',
+    pdfText: [109, 40, 217],
+    pdfFill: [237, 233, 254],
+    pdfBorder: [167, 139, 250],
+  },
+  'Sports & Athletics': {
+    label: 'Sports & Athletics',
+    coded: true,
+    badgeClass: 'border-[#60A5FA] bg-[#DBEAFE] text-[#1D4ED8]',
+    dotClass: 'bg-[#1D4ED8]',
+    pdfText: [29, 78, 216],
+    pdfFill: [219, 234, 254],
+    pdfBorder: [96, 165, 250],
+  },
+  'Fitness & Gym': {
+    label: 'Fitness & Gym',
+    coded: true,
+    badgeClass: 'border-[#34D399] bg-[#D1FAE5] text-[#047857]',
+    dotClass: 'bg-[#047857]',
+    pdfText: [4, 120, 87],
+    pdfFill: [209, 250, 229],
+    pdfBorder: [52, 211, 153],
+  },
+  'Adventure & Outdoor': {
+    label: 'Adventure & Outdoor',
+    coded: true,
+    badgeClass: 'border-[#FBBF24] bg-[#FEF3C7] text-[#B45309]',
+    dotClass: 'bg-[#B45309]',
+    pdfText: [180, 83, 9],
+    pdfFill: [254, 243, 199],
+    pdfBorder: [251, 191, 36],
+  },
+  'Wellness & Nutrition': {
+    label: 'Wellness & Nutrition',
+    coded: true,
+    badgeClass: 'border-[#2DD4BF] bg-[#CCFBF1] text-[#0F766E]',
+    dotClass: 'bg-[#0F766E]',
+    pdfText: [15, 118, 110],
+    pdfFill: [204, 251, 241],
+    pdfBorder: [45, 212, 191],
+  },
+  General: {
+    label: 'General',
+    coded: false,
+    badgeClass: 'text-[#524F62]',
+    dotClass: '',
+    pdfText: [82, 79, 98],
+    pdfFill: [255, 255, 255],
+    pdfBorder: [255, 255, 255],
+  },
+};
+
+export function classifyInfluencerCategory(niche: string): InfluencerCategory {
+  const text = String(niche ?? '').trim();
+  if (!text) return 'General';
+
+  if (/\b(dance|dancer|dancing|choreograph\w*|hip[- ]?hop|b[- ]?boy\w*|zumba|folk dance|contemporary)\b/i.test(text)) {
+    return 'Dance';
+  }
+  if (
+    /\b(entertainment|comedy|comedian|stand-?up|actor|actress|acting|cinema|music|singer|rapper|meme\w*|skit\w*|prank\w*|parody|roast|host\w*|emcee|vj|rj|variety|drama|pop culture)\b/i.test(
+      text,
+    )
+  ) {
+    return 'Entertainment';
+  }
+  if (
+    /\b(mountaineering|trekking|climbing|alpine|himalaya\w*|expedition|adventure|outdoor|exploration|nature|riding|motovlog\w*)\b/i.test(
+      text,
+    )
+  ) {
+    return 'Adventure & Outdoor';
+  }
+  if (
+    /\b(football|cricket|taekwondo|mma|boxing|muay thai|combat|athlete|athletic\w*|marathon|trail running|ultra-trail|running|mountain biking|cycling|mtb|downhill|dirt biking|action sports|gymnastics|hyrox|sports)\b/i.test(
+      text,
+    )
+  ) {
+    return 'Sports & Athletics';
+  }
+  if (/\b(wellness|yoga|pilates|nutrition\w*|healthy habits|exercise science)\b/i.test(text)) {
+    return 'Wellness & Nutrition';
+  }
+  if (
+    /\b(fitness|gym|bodybuilding|physique|powerlifting|calisthenics|crossfit|strength|conditioning|fat[- ]?loss|toning|hybrid|personal training|transformation)\b/i.test(
+      text,
+    )
+  ) {
+    return 'Fitness & Gym';
+  }
+  return 'General';
+}
+
+export function isDanceOrEntertainment(nicheOrCategory: string): boolean {
+  const cat = INFLUENCER_CATEGORIES.includes(nicheOrCategory as InfluencerCategory)
+    ? (nicheOrCategory as InfluencerCategory)
+    : classifyInfluencerCategory(nicheOrCategory);
+  return cat === 'Dance' || cat === 'Entertainment';
+}
+
+export const DANCE_ENTERTAINMENT_TARGET_COUNT = 49;
+export const DANCE_ENTERTAINMENT_TARGET_PCT = 70;
+
+export function getDanceEntertainmentStats(items: Array<{ niche: string }>) {
+  const total = items.length;
+  let dance = 0;
+  let entertainment = 0;
+  for (const item of items) {
+    const cat = classifyInfluencerCategory(item.niche);
+    if (cat === 'Dance') dance += 1;
+    else if (cat === 'Entertainment') entertainment += 1;
+  }
+  const combined = dance + entertainment;
+  const percentage = total > 0 ? Math.round((combined / total) * 1000) / 10 : 0;
+  const meetsTarget = total > 0 && combined * 100 >= total * DANCE_ENTERTAINMENT_TARGET_PCT;
+  return { total, dance, entertainment, combined, percentage, meetsTarget };
+}
+
 export const TIER_CONFIG: Record<
   InfluencerTier,
   { quota: number; defaultFee: number; budgetCap: number; range: string }
@@ -303,6 +462,39 @@ export async function createInfluencer(input: ZupeeInfluencerInput): Promise<str
   }
 }
 
+export async function createInfluencersBulk(
+  inputs: ZupeeInfluencerInput[],
+): Promise<{ added: number }> {
+  if (inputs.length === 0) return { added: 0 };
+
+  const CHUNK_SIZE = 200;
+  let added = 0;
+
+  for (let i = 0; i < inputs.length; i += CHUNK_SIZE) {
+    const chunk = inputs.slice(i, i + CHUNK_SIZE);
+    const batch = writeBatch(db);
+    for (const input of chunk) {
+      const sanitized = sanitizeInfluencerInput(input);
+      const ref = doc(collection(db, COLLECTION_NAME));
+      batch.set(ref, {
+        ...sanitized,
+        ownerId: PUBLIC_WORKSPACE_OWNER_ID,
+        campaignCode: CAMPAIGN_CODE,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    try {
+      await batch.commit();
+      added += chunk.length;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, COLLECTION_NAME);
+    }
+  }
+
+  return { added };
+}
+
 export async function updateInfluencerFull(
   id: string,
   input: ZupeeInfluencerInput,
@@ -402,15 +594,17 @@ function buildShortlistEntry(
 }
 
 /**
- * 30 real, researched Nepal sports, fitness, athletics & active-lifestyle creators
- * matching the Zupee Nepal Agreement tier quotas and NPR 280,000 creator pool:
+ * 30 real, researched Nepal PRIMARY creators matching the Zupee Nepal Agreement
+ * tier quotas (NPR 280,000 creator pool) with EXACT 70.0% Dance & Entertainment share:
+ * - Dance (11) + Entertainment (10) = 21 creators (70.0%)
+ * - Sports, Fitness, Adventure, Wellness & General (uncoded) = 9 creators (30.0%)
  * - Mid-tier (75K–150K): 3 creators @ NPR 20,000 = NPR 60,000
  * - Upper Micro (30K–75K): 7 creators @ NPR 12,000 = NPR 84,000
  * - Micro (10K–30K): 12 creators @ NPR 8,000 = NPR 96,000
  * - Nano (2K–10K): 8 creators @ NPR 5,000 = NPR 40,000
  */
 export const CURATED_NEPAL_ROSTER: ZupeeInfluencerInput[] = [
-  // --- Mid-tier (3 creators · 75K–150K · NPR 20,000 each) ---
+  // --- Mid-tier (3 creators · 75K–150K · NPR 20,000 each · 2 D&E + 1 Fitness) ---
   buildShortlistEntry({
     name: 'Sushil Shrestha',
     niche: 'Strength Training & Active Lifestyle',
@@ -419,30 +613,40 @@ export const CURATED_NEPAL_ROSTER: ZupeeInfluencerInput[] = [
     followers: 142900,
     instagramHandle: '@sushilshresthaofficial',
     agreedFee: 20000,
-    notes: 'Actor & prominent fitness enthusiast sharing strength workouts and active lifestyle content in Nepal.',
+    notes: 'Fitness enthusiast sharing strength workouts and active lifestyle content in Nepal.',
   }),
   buildShortlistEntry({
-    name: 'Neha Banu',
-    niche: 'CrossFit & Functional Fitness',
+    name: 'NAJ Entertainment',
+    niche: 'Comedy Skits & Entertainment',
     city: 'Kathmandu',
     tier: 'Mid-tier',
-    followers: 132000,
-    instagramHandle: '@ne_hane',
+    followers: 125000,
+    instagramHandle: '@najnepal',
     agreedFee: 20000,
-    notes: 'CrossFit national champion, activewear & movement creator with strong youth & women sports reach.',
+    notes: 'Localized Nepali humor and comedy skit entertainment hub; verify live IG count on outreach.',
   }),
   buildShortlistEntry({
-    name: 'Sukadev Karki',
-    niche: 'Calisthenics & Strength Sports',
+    name: 'Aashma Bishwokarma',
+    niche: 'Dance & Choreography',
     city: 'Kathmandu',
     tier: 'Mid-tier',
-    followers: 110000,
-    instagramHandle: '@sukadevkarki',
+    followers: 120000,
+    instagramHandle: '@aashma_bishwokarma_official',
     agreedFee: 20000,
-    notes: 'Founder of NYFA Nepal; fitness educator covering calisthenics, powerlifting, and conditioning.',
+    notes: 'Cartoonz Crew dancer and choreographer; verify live IG follower count on outreach.',
   }),
 
-  // --- Upper Micro (7 creators · 30K–75K · NPR 12,000 each) ---
+  // --- Upper Micro (7 creators · 30K–75K · NPR 12,000 each · 5 D&E + 2 Sports) ---
+  buildShortlistEntry({
+    name: 'Sushant Khatri',
+    niche: 'Lyrical Hip-Hop & Dance',
+    city: 'Kathmandu',
+    tier: 'Upper Micro',
+    followers: 72000,
+    instagramHandle: '@sushant__khatri',
+    agreedFee: 12000,
+    notes: 'Internationally recognized Nepali lyrical hip-hop dancer; verify live IG count and tier on outreach.',
+  }),
   buildShortlistEntry({
     name: 'Kiran Chemjong',
     niche: 'Football & National Sports',
@@ -452,6 +656,26 @@ export const CURATED_NEPAL_ROSTER: ZupeeInfluencerInput[] = [
     instagramHandle: '@kc16kiran_chemjong',
     agreedFee: 12000,
     notes: 'Nepal national football team captain and goalkeeper; high nationwide sports credibility.',
+  }),
+  buildShortlistEntry({
+    name: 'Sajan Shrestha',
+    niche: 'Stand-Up Comedy & Entertainment',
+    city: 'Kathmandu',
+    tier: 'Upper Micro',
+    followers: 65000,
+    instagramHandle: '@sajan.shrestha',
+    agreedFee: 12000,
+    notes: 'Prominent stand-up comedian and digital creator; verify live IG count on outreach.',
+  }),
+  buildShortlistEntry({
+    name: 'Teriya Phounja Magar',
+    niche: 'Contemporary & Dance Performance',
+    city: 'Kathmandu',
+    tier: 'Upper Micro',
+    followers: 62000,
+    instagramHandle: '@teriya_phounja_magar',
+    agreedFee: 12000,
+    notes: 'Celebrated Nepali dancer and reality TV winner; verify live IG count and tier on outreach.',
   }),
   buildShortlistEntry({
     name: 'Gulshan Jha',
@@ -464,57 +688,57 @@ export const CURATED_NEPAL_ROSTER: ZupeeInfluencerInput[] = [
     notes: 'Nepal national cricket team all-rounder with strong Gen-Z cricket fan engagement.',
   }),
   buildShortlistEntry({
-    name: 'Palesha Goverdhan',
-    niche: 'Taekwondo & Combat Sports',
+    name: 'Vibe & Wave Dance Studio',
+    niche: 'Dance Studio & Crew',
     city: 'Kathmandu',
     tier: 'Upper Micro',
-    followers: 48000,
-    instagramHandle: '@paleshagoverdhan__',
+    followers: 55000,
+    instagramHandle: '@vibeandwave',
     agreedFee: 12000,
-    notes: 'Paris 2024 Paralympic bronze medalist in para-taekwondo; verify live IG count during outreach.',
+    notes: 'New Baneshwor dance studio and performance hub; verify live IG count on outreach.',
   }),
   buildShortlistEntry({
-    name: 'Eisha Megan Acton',
-    niche: 'Wellness & Sports Lifestyle',
+    name: 'Suman Karki',
+    niche: 'Comedy, Hosting & Entertainment',
     city: 'Kathmandu',
     tier: 'Upper Micro',
-    followers: 40000,
-    instagramHandle: '@eisha_megan_acton',
+    followers: 45000,
+    instagramHandle: '@suman_karki_official',
     agreedFee: 12000,
-    notes: 'Health, wellness, and active lifestyle creator with urban Nepal audience.',
-  }),
-  buildShortlistEntry({
-    name: 'Richard Tamang',
-    niche: 'Bodybuilding & Physique',
-    city: 'Kathmandu',
-    tier: 'Upper Micro',
-    followers: 36400,
-    instagramHandle: '@richard_tamang47',
-    agreedFee: 12000,
-    notes: 'Competitive physique athlete, fitness model, and Karma Fitness coach.',
-  }),
-  buildShortlistEntry({
-    name: 'Bishwo Ghising',
-    niche: 'Exercise Science & Nutrition',
-    city: 'Kathmandu',
-    tier: 'Upper Micro',
-    followers: 34600,
-    instagramHandle: '@bishwo.ghising',
-    agreedFee: 12000,
-    notes: 'Sports nutritionist, calisthenics advocate, and online personal trainer (@trainwithbg).',
-  }),
-  buildShortlistEntry({
-    name: 'Mira Rai',
-    niche: 'Trail Running & Endurance',
-    city: 'Kathmandu',
-    tier: 'Upper Micro',
-    followers: 34400,
-    instagramHandle: '@mira.rai',
-    agreedFee: 12000,
-    notes: 'International skyrunner & National Geographic Adventurer of the Year promoting trail sports in Nepal.',
+    notes: 'Comedian, stage performer, and event host; verify live IG count on outreach.',
   }),
 
-  // --- Micro (12 creators · 10K–30K · NPR 8,000 each) ---
+  // --- Micro (12 creators · 10K–30K · NPR 8,000 each · 8 D&E + 4 Other) ---
+  buildShortlistEntry({
+    name: 'Aayush Shrestha',
+    niche: 'Stand-Up Comedy & Entertainment',
+    city: 'Kathmandu',
+    tier: 'Micro',
+    followers: 26000,
+    instagramHandle: '@aayush_who',
+    agreedFee: 8000,
+    notes: 'Observational stand-up comedian on IG & TikTok; verify live IG follower count on outreach.',
+  }),
+  buildShortlistEntry({
+    name: 'Bharat Mani Poudel',
+    niche: 'Stand-Up Comedy & Entertainment',
+    city: 'Kathmandu',
+    tier: 'Micro',
+    followers: 25000,
+    instagramHandle: '@bharatmanipoudel',
+    agreedFee: 8000,
+    notes: 'Comedy Champion Season 2 winner and digital performer; verify live IG count on outreach.',
+  }),
+  buildShortlistEntry({
+    name: 'Astroboyz Crew',
+    niche: 'B-Boying & Street Dance',
+    city: 'Kathmandu',
+    tier: 'Micro',
+    followers: 24000,
+    instagramHandle: '@astroboyz_official',
+    agreedFee: 8000,
+    notes: 'Kathmandu breaking and street-dance crew; verify live IG count and terms on outreach.',
+  }),
   buildShortlistEntry({
     name: 'Shabana Khatun',
     niche: 'Women Strength & Fat Loss',
@@ -536,6 +760,16 @@ export const CURATED_NEPAL_ROSTER: ZupeeInfluencerInput[] = [
     notes: 'Himalayan mountain guide & visual storyteller focused on high-altitude trekking and outdoor sports.',
   }),
   buildShortlistEntry({
+    name: 'Comedy Circle',
+    niche: 'Stand-Up Comedy & Entertainment',
+    city: 'Kathmandu',
+    tier: 'Micro',
+    followers: 22000,
+    instagramHandle: '@comedycircle.np',
+    agreedFee: 8000,
+    notes: 'Prominent Kathmandu stand-up showcase collective; verify live IG count on outreach.',
+  }),
+  buildShortlistEntry({
     name: 'Bramand "Tyson" Moktan',
     niche: 'Powerlifting & CrossFit',
     city: 'Kathmandu',
@@ -546,54 +780,34 @@ export const CURATED_NEPAL_ROSTER: ZupeeInfluencerInput[] = [
     notes: 'Competitive powerlifter and pioneering CrossFit Level-1 strength coach in Nepal.',
   }),
   buildShortlistEntry({
-    name: 'Deba Raj Parajuli',
-    niche: 'Competitive Bodybuilding',
+    name: 'Everest Crew',
+    niche: 'Breaking & Hip-Hop Dance',
     city: 'Kathmandu',
     tier: 'Micro',
-    followers: 19000,
-    instagramHandle: '@sureshdeba',
+    followers: 21500,
+    instagramHandle: '@everest_crew',
     agreedFee: 8000,
-    notes: 'National bodybuilding champion and international physique competitor based in Kathmandu.',
+    notes: 'Pioneering Nepal b-boying and hip-hop crew; verify live IG count on outreach.',
   }),
   buildShortlistEntry({
-    name: 'Julika Pradhan',
-    niche: 'Fitness & Active Lifestyle',
+    name: 'Himesh Panta',
+    niche: 'Stand-Up Comedy & Entertainment',
     city: 'Kathmandu',
     tier: 'Micro',
-    followers: 16900,
-    instagramHandle: '@julikapradhan',
+    followers: 20500,
+    instagramHandle: '@himeshpanta',
     agreedFee: 8000,
-    notes: 'Fitness, travel, and activewear lifestyle creator (co-founder of @avyra.nepal).',
+    notes: 'Comedy Champion Season 1 winner and stand-up comic; verify live IG count on outreach.',
   }),
   buildShortlistEntry({
-    name: 'Sabina Shrestha',
-    niche: 'Women Fitness & Toning',
-    city: 'Lalitpur',
-    tier: 'Micro',
-    followers: 16400,
-    instagramHandle: '@fitness_with_sabina',
-    agreedFee: 8000,
-    notes: 'Online women fitness and body-toning coach with high-engagement workout reels.',
-  }),
-  buildShortlistEntry({
-    name: 'Praveen Rana Magar',
-    niche: 'Gym & Transformation Coaching',
+    name: 'Priyana Acharya',
+    niche: 'Dance & Performance',
     city: 'Kathmandu',
     tier: 'Micro',
-    followers: 15000,
-    instagramHandle: '@prana__fitness',
+    followers: 18500,
+    instagramHandle: '@priyana_acharya',
     agreedFee: 8000,
-    notes: 'Fitness coach creating gym routines, strength breakdowns, and transformation guides.',
-  }),
-  buildShortlistEntry({
-    name: 'Romika Neupane',
-    niche: 'Powerlifting & Strength',
-    city: 'Kathmandu',
-    tier: 'Micro',
-    followers: 14000,
-    instagramHandle: '@romika_neupane',
-    agreedFee: 8000,
-    notes: 'Public health professional and one of Nepal top competitive female deadlifters.',
+    notes: 'Dancer and performer associated with Cartoonz Crew; verify live IG count on outreach.',
   }),
   buildShortlistEntry({
     name: 'Anjuli Gurung',
@@ -615,28 +829,48 @@ export const CURATED_NEPAL_ROSTER: ZupeeInfluencerInput[] = [
     agreedFee: 8000,
     notes: 'Certified fitness & Zumba instructor and competitive powerlifter in Kathmandu.',
   }),
-  buildShortlistEntry({
-    name: 'Rajani Shrestha',
-    niche: 'Bodybuilding & Gym Culture',
-    city: 'Kathmandu',
-    tier: 'Micro',
-    followers: 12600,
-    instagramHandle: '@rajani_stha01',
-    agreedFee: 8000,
-    notes: 'Competitive female bodybuilder sharing gym workouts and athletic prep content.',
-  }),
-  buildShortlistEntry({
-    name: 'Suraj Dangol',
-    niche: 'Strength & Conditioning',
-    city: 'Kathmandu',
-    tier: 'Micro',
-    followers: 12000,
-    instagramHandle: '@suraj_dgl',
-    agreedFee: 8000,
-    notes: 'International bodybuilder and online/offline fat-loss and muscle conditioning coach.',
-  }),
 
-  // --- Nano (8 creators · 2K–10K · NPR 5,000 each) ---
+  // --- Nano (8 creators · 2K–10K · NPR 5,000 each · 6 D&E + 2 Other) ---
+  buildShortlistEntry({
+    name: 'Nep-Gasm',
+    niche: 'Comedy & Entertainment Collective',
+    city: 'Kathmandu',
+    tier: 'Nano',
+    followers: 9200,
+    instagramHandle: '@nepgasm',
+    agreedFee: 5000,
+    notes: 'Pioneering Kathmandu comedy platform and open-mic hub; verify live IG count on outreach.',
+  }),
+  buildShortlistEntry({
+    name: 'Lokesh Bajgain',
+    niche: 'Dance & Choreography',
+    city: 'Kathmandu',
+    tier: 'Nano',
+    followers: 8800,
+    instagramHandle: '@lokeshbajgain',
+    agreedFee: 5000,
+    notes: 'Dancer and choreographer associated with Cartoonz Crew; verify live IG count on outreach.',
+  }),
+  buildShortlistEntry({
+    name: 'Rishav Kafle',
+    niche: 'Stand-Up Comedy & Entertainment',
+    city: 'Kathmandu',
+    tier: 'Nano',
+    followers: 8100,
+    instagramHandle: '@rishavkaffle',
+    agreedFee: 5000,
+    notes: 'Emerging Nepali stand-up comedian from Comedy Champion; verify live IG count on outreach.',
+  }),
+  buildShortlistEntry({
+    name: 'Happy Club Nepal',
+    niche: 'Stand-Up & Live Entertainment',
+    city: 'Kathmandu',
+    tier: 'Nano',
+    followers: 7500,
+    instagramHandle: '@happyclubnep',
+    agreedFee: 5000,
+    notes: 'Kathmandu live stand-up comedy and open-mic club; verify live IG count on outreach.',
+  }),
   buildShortlistEntry({
     name: 'Sumi Shrestha',
     niche: 'Functional Exercise Coaching',
@@ -646,6 +880,16 @@ export const CURATED_NEPAL_ROSTER: ZupeeInfluencerInput[] = [
     instagramHandle: '@sumi_fitnesscoach',
     agreedFee: 5000,
     notes: 'Certified Corrective Functional Exercise (CFEC) coach and personal trainer.',
+  }),
+  buildShortlistEntry({
+    name: 'Rohit Shah',
+    niche: 'Dance & Movement Coaching',
+    city: 'Kathmandu',
+    tier: 'Nano',
+    followers: 6400,
+    instagramHandle: '@rohit__shah',
+    agreedFee: 5000,
+    notes: 'Professional Nepali dancer and choreographer; verify live IG count and tier on outreach.',
   }),
   buildShortlistEntry({
     name: 'Sujita Tamang',
@@ -658,64 +902,14 @@ export const CURATED_NEPAL_ROSTER: ZupeeInfluencerInput[] = [
     notes: 'Pilates educator, certified yoga teacher, and founder of Reform Body Nepal.',
   }),
   buildShortlistEntry({
-    name: 'Abinash Ghimire',
-    niche: 'Natural Bodybuilding',
+    name: 'Sushmita Tamang',
+    niche: 'Contemporary Dance & Performance',
     city: 'Kathmandu',
     tier: 'Nano',
-    followers: 5100,
-    instagramHandle: '@avinass_ghimire',
+    followers: 8500,
+    instagramHandle: '@sushmita_gyaba_tamang',
     agreedFee: 5000,
-    notes: 'Natural bodybuilder and youth physique content creator in Nepal.',
-  }),
-  buildShortlistEntry({
-    name: 'Saprina Shrestha',
-    niche: 'Para-Powerlifting & Fitness',
-    city: 'Lalitpur',
-    tier: 'Nano',
-    followers: 5000,
-    instagramHandle: '@sappfit',
-    agreedFee: 5000,
-    notes: 'Personal trainer, group fitness instructor, certified para-powerlifter & founder of Sapp Fitwear.',
-  }),
-  buildShortlistEntry({
-    name: 'Kammal Raz',
-    niche: 'Bodybuilding & Gym Training',
-    city: 'Pokhara',
-    tier: 'Nano',
-    followers: 4300,
-    instagramHandle: '@kammal_raz',
-    agreedFee: 5000,
-    notes: 'Award-winning bodybuilder and gym owner/trainer at Rise Fitness, Srijana Chowk, Pokhara.',
-  }),
-  buildShortlistEntry({
-    name: 'Priya Baral',
-    niche: 'Healthy Habits & Fitness',
-    city: 'Pokhara',
-    tier: 'Nano',
-    followers: 3600,
-    instagramHandle: '@priya__baral',
-    agreedFee: 5000,
-    notes: 'Healthy lifestyle & 1:1 online fitness coach (@getfit_withpriya) in Pokhara.',
-  }),
-  buildShortlistEntry({
-    name: 'Sauray Guru',
-    niche: 'Physique & Fat-Loss Coaching',
-    city: 'Hetauda',
-    tier: 'Nano',
-    followers: 2800,
-    instagramHandle: '@saurayguru',
-    agreedFee: 5000,
-    notes: 'Physique and fat-loss coach targeting working professionals in Hetauda & Bagmati.',
-  }),
-  buildShortlistEntry({
-    name: 'Santosh Shrestha',
-    niche: 'Sustainable Fitness Coaching',
-    city: 'Kathmandu',
-    tier: 'Nano',
-    followers: 2300,
-    instagramHandle: '@imsanstha',
-    agreedFee: 5000,
-    notes: 'Sustainable training and body transformation creator in Kathmandu.',
+    notes: 'Acclaimed Nepali contemporary dancer and performer; verify live IG follower count on outreach.',
   }),
 ];
 
@@ -765,15 +959,44 @@ function buildBackupShortlistEntry(
 }
 
 /**
- * 30 real, researched Nepal BACKUP creators (Clause 4.3 replacement pool)
- * with zero overlap against the 30 Primary creators:
- * - Mid-tier (75K–150K): 3 backup creators @ NPR 20,000
- * - Upper Micro (30K–75K): 7 backup creators @ NPR 12,000
- * - Micro (10K–30K): 12 backup creators @ NPR 8,000
- * - Nano (2K–10K): 8 backup creators @ NPR 5,000
+ * 40 real, researched Nepal BACKUP creators (Clause 4.3 replacement pool)
+ * with zero overlap against the 30 Primary creators — EXACT 70.0% Dance & Entertainment share:
+ * - Dance (13) + Entertainment (15) = 28 backup creators (70.0%)
+ * - Sports, Fitness, Adventure, Wellness & General (uncoded) = 12 backup creators (30.0%)
+ * Combined Master Directory: 70 creators total · 49 Dance & Entertainment (70.0%) · 21 Other (30.0%).
  */
 export const CURATED_NEPAL_BACKUP_ROSTER: ZupeeInfluencerInput[] = [
-  // --- Backup Mid-tier (3 creators · 75K–150K · NPR 20,000 each) ---
+  // --- Backup Mid-tier (4 creators · 75K–150K · 3 D&E + 1 Sports) ---
+  buildBackupShortlistEntry({
+    name: 'Meme Nepal',
+    niche: 'Comedy, Memes & Entertainment',
+    city: 'Kathmandu',
+    tier: 'Mid-tier',
+    followers: 150000,
+    instagramHandle: '@memenepal',
+    agreedFee: 20000,
+    notes: 'High-reach viral humor and entertainment page; confirm live tier details on outreach.',
+  }),
+  buildBackupShortlistEntry({
+    name: 'Cartoonz Crew',
+    niche: 'Hip-Hop & Street Dance',
+    city: 'Kathmandu',
+    tier: 'Mid-tier',
+    followers: 140000,
+    instagramHandle: '@cartoonzcrew',
+    agreedFee: 20000,
+    notes: 'Pioneering Kathmandu street dance crew; verify live IG count on outreach.',
+  }),
+  buildBackupShortlistEntry({
+    name: 'Comedy Champion Nepal',
+    niche: 'Comedy Show & Entertainment',
+    city: 'Kathmandu',
+    tier: 'Mid-tier',
+    followers: 132000,
+    instagramHandle: '@comedychampionnepal',
+    agreedFee: 20000,
+    notes: 'Flagship Nepali comedy reality showcase page; verify live IG count on outreach.',
+  }),
   buildBackupShortlistEntry({
     name: 'Sompal Kami',
     niche: 'Cricket & National Sports',
@@ -784,28 +1007,38 @@ export const CURATED_NEPAL_BACKUP_ROSTER: ZupeeInfluencerInput[] = [
     agreedFee: 20000,
     notes: 'Nepal national cricket team fast bowler; strong youth sports following nationwide.',
   }),
-  buildBackupShortlistEntry({
-    name: 'Kushal Bhurtel',
-    niche: 'Cricket & Athletics',
-    city: 'Bhairahawa',
-    tier: 'Mid-tier',
-    followers: 101000,
-    instagramHandle: '@kushal_bhurtel14',
-    agreedFee: 20000,
-    notes: 'Nepal national cricket team opening batter with high reel engagement across Nepal.',
-  }),
-  buildBackupShortlistEntry({
-    name: 'Indu Barma',
-    niche: 'Women Cricket & Leadership',
-    city: 'Kathmandu',
-    tier: 'Mid-tier',
-    followers: 90000,
-    instagramHandle: '@indu_barma',
-    agreedFee: 20000,
-    notes: 'Nepal women national cricket team captain; strong sports-lifestyle credibility.',
-  }),
 
-  // --- Backup Upper Micro (7 creators · 30K–75K · NPR 12,000 each) ---
+  // --- Backup Upper Micro (12 creators · 30K–75K · 8 D&E + 4 Other) ---
+  buildBackupShortlistEntry({
+    name: 'Kedar Prasad Ghimire',
+    niche: 'Comedy Acting & Entertainment',
+    city: 'Kathmandu',
+    tier: 'Upper Micro',
+    followers: 71000,
+    instagramHandle: '@kedar_prasad_ghimire',
+    agreedFee: 12000,
+    notes: 'Veteran Nepali comedic actor and entertainer; verify live IG count and tier on outreach.',
+  }),
+  buildBackupShortlistEntry({
+    name: 'Rahul Shah',
+    niche: 'Choreography & Dance Studio',
+    city: 'Kathmandu',
+    tier: 'Upper Micro',
+    followers: 68000,
+    instagramHandle: '@rahulshahofficial',
+    agreedFee: 12000,
+    notes: 'Founder of Vibe & Wave Dance Studio; confirm live follower count and terms on outreach.',
+  }),
+  buildBackupShortlistEntry({
+    name: 'Aayush & Abhay (A Square Crew)',
+    niche: 'Dance & Comedy Fusion',
+    city: 'Kathmandu',
+    tier: 'Upper Micro',
+    followers: 62000,
+    instagramHandle: '@asquarecrew',
+    agreedFee: 12000,
+    notes: 'Family dance and entertainment crew; verify live IG count and tier on outreach.',
+  }),
   buildBackupShortlistEntry({
     name: 'The Foodies Nepal',
     niche: 'Urban Lifestyle & Dining',
@@ -815,6 +1048,16 @@ export const CURATED_NEPAL_BACKUP_ROSTER: ZupeeInfluencerInput[] = [
     instagramHandle: '@thefoodiesnepal',
     agreedFee: 12000,
     notes: 'Popular Kathmandu lifestyle and food review creator page with broad urban reach.',
+  }),
+  buildBackupShortlistEntry({
+    name: 'Rima Bishwokarma',
+    niche: 'VJ Hosting & Entertainment',
+    city: 'Kathmandu',
+    tier: 'Upper Micro',
+    followers: 59000,
+    instagramHandle: '@rimabishwokarma',
+    agreedFee: 12000,
+    notes: 'Popular Nepali VJ, television host, and stage presenter; verify live IG count on outreach.',
   }),
   buildBackupShortlistEntry({
     name: 'Mingma G (Mingma Gyalje)',
@@ -827,14 +1070,34 @@ export const CURATED_NEPAL_BACKUP_ROSTER: ZupeeInfluencerInput[] = [
     notes: 'Elite Nepali mountaineer and expedition leader; verify live IG follower count on outreach.',
   }),
   buildBackupShortlistEntry({
-    name: 'Savya KC (Savya Rides)',
-    niche: 'Adventure Riding & Travel',
+    name: 'Laure (Ashish Rana)',
+    niche: 'Rap Music & Entertainment',
+    city: 'Pokhara',
+    tier: 'Upper Micro',
+    followers: 54000,
+    instagramHandle: '@the.laure',
+    agreedFee: 12000,
+    notes: 'Major Nepali rap artist and youth entertainer; verify live IG count and tier on outreach.',
+  }),
+  buildBackupShortlistEntry({
+    name: 'Apoorwa Kshitiz Singh',
+    niche: 'Stand-Up Comedy & Entertainment',
     city: 'Kathmandu',
     tier: 'Upper Micro',
-    followers: 50000,
-    instagramHandle: '@savya__rides',
+    followers: 49000,
+    instagramHandle: '@apoorwakshitizsingh',
     agreedFee: 12000,
-    notes: 'Pioneering Nepali female adventure motovlogger covering scenic rides and outdoor lifestyle.',
+    notes: 'Viral stand-up comedian via Comedy Circle; verify live IG follower count on outreach.',
+  }),
+  buildBackupShortlistEntry({
+    name: 'Samarpan Lama',
+    niche: 'Contemporary & Hip-Hop Dance',
+    city: 'Kathmandu',
+    tier: 'Upper Micro',
+    followers: 52000,
+    instagramHandle: '@iamsamarpan77',
+    agreedFee: 12000,
+    notes: "India's Best Dancer Season 3 winner and Nepali dancer; verify live IG count and tier on outreach.",
   }),
   buildBackupShortlistEntry({
     name: 'Anjan Bista',
@@ -847,37 +1110,97 @@ export const CURATED_NEPAL_BACKUP_ROSTER: ZupeeInfluencerInput[] = [
     notes: 'Star forward of Nepal national football team; verify live IG count during outreach.',
   }),
   buildBackupShortlistEntry({
-    name: 'Bimal Gharti Magar',
-    niche: 'Football & Youth Sports',
-    city: 'Nawalparasi',
-    tier: 'Upper Micro',
-    followers: 45000,
-    instagramHandle: '@magarbimalg',
-    agreedFee: 12000,
-    notes: 'Nepal national football forward; strong grassroots youth football fanbase.',
-  }),
-  buildBackupShortlistEntry({
-    name: 'Dawa Yangzum Sherpa',
-    niche: 'Alpine Climbing & Adventure',
+    name: 'Mexam Gaudel',
+    niche: 'Comedy, Hosting & Entertainment',
     city: 'Kathmandu',
     tier: 'Upper Micro',
-    followers: 42000,
-    instagramHandle: '@dawayangzumsherpa',
+    followers: 43000,
+    instagramHandle: '@mexamgaudel',
     agreedFee: 12000,
-    notes: 'IFMGA mountain guide and international outdoor athlete; verify live IG count on outreach.',
+    notes: 'Stand-up comedian and Comedy Champion host; verify live IG count on outreach.',
   }),
   buildBackupShortlistEntry({
-    name: 'Rajkumar Thapa Magar',
-    niche: 'Dirt Biking & Action Sports',
-    city: 'Pokhara',
+    name: 'Eisha Megan Acton',
+    niche: 'Wellness & Sports Lifestyle',
+    city: 'Kathmandu',
     tier: 'Upper Micro',
-    followers: 38000,
-    instagramHandle: '@rajkumar_thapa_magar2004',
+    followers: 40000,
+    instagramHandle: '@eisha_megan_acton',
     agreedFee: 12000,
-    notes: 'Dirt bike athlete and adventure motovlogger; verify live IG count during outreach.',
+    notes: 'Health, wellness, and active lifestyle creator with urban Nepal audience.',
   }),
 
-  // --- Backup Micro (12 creators · 10K–30K · NPR 8,000 each) ---
+  // --- Backup Micro (16 creators · 10K–30K · 12 D&E + 4 Other) ---
+  buildBackupShortlistEntry({
+    name: 'Saroj Adhikari',
+    niche: 'Dance, Choreography & Direction',
+    city: 'Kathmandu',
+    tier: 'Micro',
+    followers: 28000,
+    instagramHandle: '@saroj_adhikari_official',
+    agreedFee: 8000,
+    notes: 'Cartoonz Crew co-lead, dancer, and choreographer; verify live IG count and tier on outreach.',
+  }),
+  buildBackupShortlistEntry({
+    name: 'Simpal Kharel',
+    niche: 'Digital Entertainment & Video',
+    city: 'Kathmandu',
+    tier: 'Micro',
+    followers: 27000,
+    instagramHandle: '@simpal_kharel',
+    agreedFee: 8000,
+    notes: 'Popular Nepali digital creator and video producer; verify live IG count and tier on outreach.',
+  }),
+  buildBackupShortlistEntry({
+    name: 'Wild Ripperz Crew',
+    niche: 'Hip-Hop & Breaking Dance',
+    city: 'Kathmandu',
+    tier: 'Micro',
+    followers: 26500,
+    instagramHandle: '@wildripperz_official',
+    agreedFee: 8000,
+    notes: 'Internationally acclaimed Nepali hip-hop dance crew; verify live IG count and tier on outreach.',
+  }),
+  buildBackupShortlistEntry({
+    name: 'The Elements',
+    niche: 'Music Band & Entertainment',
+    city: 'Kathmandu',
+    tier: 'Micro',
+    followers: 24500,
+    instagramHandle: '@theelementsnepal',
+    agreedFee: 8000,
+    notes: 'Alternative youth rock band in Nepal; verify live IG count and tier on outreach.',
+  }),
+  buildBackupShortlistEntry({
+    name: 'Kabita Nepali',
+    niche: 'Contemporary & Fusion Dance',
+    city: 'Kathmandu',
+    tier: 'Micro',
+    followers: 23000,
+    instagramHandle: '@kabita_nepali',
+    agreedFee: 8000,
+    notes: 'Contemporary dancer, choreographer, and reality show judge; verify live IG count on outreach.',
+  }),
+  buildBackupShortlistEntry({
+    name: 'Yabesh Thapa',
+    niche: 'Music & Youth Entertainment',
+    city: 'Kathmandu',
+    tier: 'Micro',
+    followers: 22500,
+    instagramHandle: '@yabeshthapa',
+    agreedFee: 8000,
+    notes: 'Popular Nepali acoustic-pop singer-songwriter; verify live IG count and tier on outreach.',
+  }),
+  buildBackupShortlistEntry({
+    name: 'Wangden Sherpa',
+    niche: 'Music & Indie Entertainment',
+    city: 'Kathmandu',
+    tier: 'Micro',
+    followers: 21000,
+    instagramHandle: '@wangden_sherpa',
+    agreedFee: 8000,
+    notes: 'Indie singer-songwriter and digital music creator; verify live IG count on outreach.',
+  }),
   buildBackupShortlistEntry({
     name: 'Ashmita Shrestha',
     niche: 'Active Lifestyle & Wellness',
@@ -887,6 +1210,26 @@ export const CURATED_NEPAL_BACKUP_ROSTER: ZupeeInfluencerInput[] = [
     instagramHandle: '@_ashmita.shrestha_',
     agreedFee: 8000,
     notes: 'Modeling, self-care, and urban lifestyle creator based in Kathmandu.',
+  }),
+  buildBackupShortlistEntry({
+    name: 'Samir Shrestha',
+    niche: 'Music & Indie Entertainment',
+    city: 'Kathmandu',
+    tier: 'Micro',
+    followers: 19500,
+    instagramHandle: '@samirshrestha319',
+    agreedFee: 8000,
+    notes: 'Youth-focused pop singer and digital performer; verify live IG count and tier on outreach.',
+  }),
+  buildBackupShortlistEntry({
+    name: 'Alisha Rai',
+    niche: 'Dance, Acting & Modeling',
+    city: 'Kathmandu',
+    tier: 'Micro',
+    followers: 22000,
+    instagramHandle: '@alisha_rai_official_',
+    agreedFee: 8000,
+    notes: 'Popular Nepali dancer, model, and music-video performer; verify live IG count on outreach.',
   }),
   buildBackupShortlistEntry({
     name: 'Samde Sherpa',
@@ -909,24 +1252,24 @@ export const CURATED_NEPAL_BACKUP_ROSTER: ZupeeInfluencerInput[] = [
     notes: 'Nepali bodybuilder, motivational coach, and certified trainer focusing on athletic conditioning.',
   }),
   buildBackupShortlistEntry({
-    name: 'CJ Karki',
-    niche: 'Outdoor & Adventure Lifestyle',
+    name: 'Unique Dance Academy',
+    niche: 'Contemporary & Dance Covers',
     city: 'Kathmandu',
     tier: 'Micro',
-    followers: 16000,
-    instagramHandle: '@cj_karki',
+    followers: 16500,
+    instagramHandle: '@unique_dance_academy',
     agreedFee: 8000,
-    notes: 'Documentary filmmaker and mountain lifestyle storyteller across Nepal.',
+    notes: 'Kathmandu training academy for contemporary and commercial dance; verify live IG count on outreach.',
   }),
   buildBackupShortlistEntry({
-    name: 'Sagar Giri',
-    niche: 'Outdoor Exploration & Nature',
-    city: 'Chitwan',
+    name: 'Bkey Agrawal',
+    niche: 'Stand-Up Comedy & Entertainment',
+    city: 'Kathmandu',
     tier: 'Micro',
-    followers: 15000,
-    instagramHandle: '@sagargiriofficial',
+    followers: 15500,
+    instagramHandle: '@bkeyagrawal',
     agreedFee: 8000,
-    notes: 'Outdoor nature and conservation visual creator based in Chitwan.',
+    notes: 'Comedy Champion runner-up and stand-up comic; verify live IG count on outreach.',
   }),
   buildBackupShortlistEntry({
     name: 'Sunmaya Budha',
@@ -939,67 +1282,27 @@ export const CURATED_NEPAL_BACKUP_ROSTER: ZupeeInfluencerInput[] = [
     notes: 'Elite Nepali international ultra-trail runner representing Nepal across Asia mountain races.',
   }),
   buildBackupShortlistEntry({
-    name: 'Yuki Angdembe',
-    niche: 'MMA & Combat Sports',
+    name: 'Ashish Malla (AK Dance Studio)',
+    niche: 'Commercial Dance & Choreography',
     city: 'Kathmandu',
     tier: 'Micro',
-    followers: 13500,
-    instagramHandle: '@yuki_angd',
+    followers: 14000,
+    instagramHandle: '@ashishmalla',
     agreedFee: 8000,
-    notes: 'Professional Nepali MMA fighter competing internationally in combat sports.',
-  }),
-  buildBackupShortlistEntry({
-    name: 'Trail Running Nepal',
-    niche: 'Running & Marathon Community',
-    city: 'Kathmandu',
-    tier: 'Micro',
-    followers: 12500,
-    instagramHandle: '@trailrunningnepal',
-    agreedFee: 8000,
-    notes: 'Community hub organizing Pokhara & Kathmandu trail races and endurance running camps.',
-  }),
-  buildBackupShortlistEntry({
-    name: 'Purnima Shrestha',
-    niche: 'Mountaineering & Endurance',
-    city: 'Gorkha',
-    tier: 'Micro',
-    followers: 12100,
-    instagramHandle: '@purnima_sth',
-    agreedFee: 8000,
-    notes: 'Photojournalist and multiple-time Everest & 8,000m summitteer documenting Himalayan climbs.',
-  }),
-  buildBackupShortlistEntry({
-    name: 'Fight Club Nepal',
-    niche: 'MMA, Boxing & Muay Thai',
-    city: 'Kathmandu',
-    tier: 'Micro',
-    followers: 11500,
-    instagramHandle: '@fightclubnepal',
-    agreedFee: 8000,
-    notes: 'Kathmandu combat sports gym and fighter collective for MMA, Muay Thai, and boxing.',
-  }),
-  buildBackupShortlistEntry({
-    name: 'Sarcasm Football Nepal',
-    niche: 'Football & Youth Sports',
-    city: 'Kathmandu',
-    tier: 'Micro',
-    followers: 10500,
-    instagramHandle: '@sarcasmfootballnepal',
-    agreedFee: 8000,
-    notes: 'Active Nepali football meme and match-culture community page with strong Gen-Z engagement.',
-  }),
-  buildBackupShortlistEntry({
-    name: 'Parag Limbu',
-    niche: 'Youth Fitness & Nutrition',
-    city: 'Kathmandu',
-    tier: 'Micro',
-    followers: 10400,
-    instagramHandle: '@young_fit_nepal',
-    agreedFee: 8000,
-    notes: 'ACE Level-4 certified personal trainer, sports nutritionist, and strength coach.',
+    notes: 'Choreographer leading AK Dance Studio commercial routines; verify live IG count on outreach.',
   }),
 
-  // --- Backup Nano (8 creators · 2K–10K · NPR 5,000 each) ---
+  // --- Backup Nano (8 creators · 2K–10K · 5 D&E + 3 Other) ---
+  buildBackupShortlistEntry({
+    name: 'Prisma & Princy Khatiwada',
+    niche: 'Dance Reels & Pop Choreography',
+    city: 'Kathmandu',
+    tier: 'Nano',
+    followers: 9500,
+    instagramHandle: '@prisma_princy',
+    agreedFee: 5000,
+    notes: 'Popular twin dance-cover creators in Nepal; verify live IG count and tier on outreach.',
+  }),
   buildBackupShortlistEntry({
     name: 'Prakash KC',
     niche: 'Hyrox, CrossFit & Hybrid',
@@ -1011,24 +1314,34 @@ export const CURATED_NEPAL_BACKUP_ROSTER: ZupeeInfluencerInput[] = [
     notes: 'International Level-4 certified hybrid, functional, and Hyrox trainer in Lazimpat/Thapathali.',
   }),
   buildBackupShortlistEntry({
-    name: 'Bikash (Gymedari)',
-    niche: 'Powerlifting & Personal Training',
+    name: 'Gambhir Bista',
+    niche: 'Film & Commercial Choreography',
     city: 'Kathmandu',
     tier: 'Nano',
-    followers: 9100,
-    instagramHandle: '@beecash86',
+    followers: 8900,
+    instagramHandle: '@gambhirbista',
     agreedFee: 5000,
-    notes: 'Powerlifting and strength session coach in Kathmandu (@gymedari22).',
+    notes: 'Veteran Nepali choreographer and reality-show judge; verify live IG count and tier on outreach.',
   }),
   buildBackupShortlistEntry({
-    name: 'Baibhav Paudel',
-    niche: 'Fitness & Active Lifestyle',
-    city: 'Pokhara',
+    name: 'Uniq Poet',
+    niche: 'Rapper & Music Entertainment',
+    city: 'Kathmandu',
     tier: 'Nano',
     followers: 8600,
-    instagramHandle: '@baibob_paudel',
+    instagramHandle: '@uniqpoet',
     agreedFee: 5000,
-    notes: 'Pokhara-based entrepreneur and fitness enthusiast active in local outdoor & gym culture.',
+    notes: 'Nepali lyricist and rap artist with strong Gen-Z youth following; verify live IG count on outreach.',
+  }),
+  buildBackupShortlistEntry({
+    name: 'Sujan Chapagain',
+    niche: 'Folk-Pop Music & Entertainment',
+    city: 'Kathmandu',
+    tier: 'Nano',
+    followers: 7800,
+    instagramHandle: '@sujanchapagain',
+    agreedFee: 5000,
+    notes: 'Renowned Nepali folk-pop singer and composer; verify live IG count and tier on outreach.',
   }),
   buildBackupShortlistEntry({
     name: 'Raza Shrestha',
@@ -1041,14 +1354,14 @@ export const CURATED_NEPAL_BACKUP_ROSTER: ZupeeInfluencerInput[] = [
     notes: 'Visual storyteller capturing active street life and outdoor landscapes across Nepal.',
   }),
   buildBackupShortlistEntry({
-    name: 'Ashish Gurung',
-    niche: 'CrossFit & Gymnastics',
-    city: 'Kathmandu',
+    name: 'Wu Thangs Dance Studio',
+    niche: 'Street Dance & Battle Crew',
+    city: 'Pokhara',
     tier: 'Nano',
-    followers: 5500,
-    instagramHandle: '@ashishofficial_fitness',
+    followers: 5800,
+    instagramHandle: '@wuthangs.dh',
     agreedFee: 5000,
-    notes: 'CrossFit Level-3 trainer, gymnastics specialist, and founder of CrossFit NPL (Tripureshwor).',
+    notes: 'Pokhara and Kathmandu street-dance battle studio; verify live IG count on outreach.',
   }),
   buildBackupShortlistEntry({
     name: 'Laxmi Magar',
@@ -1059,26 +1372,6 @@ export const CURATED_NEPAL_BACKUP_ROSTER: ZupeeInfluencerInput[] = [
     instagramHandle: '@laxmimagar.official',
     agreedFee: 5000,
     notes: 'South Asian Games gold medalist and multiple-time national XC mountain bike champion.',
-  }),
-  buildBackupShortlistEntry({
-    name: 'Usha Khanal',
-    niche: 'Cross-Country Mountain Biking',
-    city: 'Kathmandu',
-    tier: 'Nano',
-    followers: 3900,
-    instagramHandle: '@ushakhanal_',
-    agreedFee: 5000,
-    notes: 'South Asian Games silver medalist and national cross-country/downhill mountain biker.',
-  }),
-  buildBackupShortlistEntry({
-    name: 'Gaurav Man Sherchan',
-    niche: 'Running, MTB & Fitness',
-    city: 'Kathmandu',
-    tier: 'Nano',
-    followers: 2200,
-    instagramHandle: '@gman.fitnes',
-    agreedFee: 5000,
-    notes: 'Kathmandu-based running, mountain biking, and endurance fitness coach.',
   }),
 ];
 
@@ -1132,6 +1425,56 @@ export async function loadCuratedBackupRoster(
 ): Promise<number> {
   const missing = getMissingBackupCreators(existingRecords);
   return batchInsertMissingCreators(missing);
+}
+
+/**
+ * Rebalances the live Firestore workspace to match the curated 70-creator roster
+ * (30 Primary + 40 Backup = 70 creators, 49 Dance & Entertainment [70.0%] / 21 Other [30.0%]).
+ * Deletes existing campaign records and writes the 70 curated entries in batched commits.
+ */
+export async function syncCurated50PercentRoster(
+  existingRecords: ZupeeInfluencerRecord[],
+): Promise<{ removed: number; added: number }> {
+  const targetAll: ZupeeInfluencerInput[] = [
+    ...CURATED_NEPAL_ROSTER,
+    ...CURATED_NEPAL_BACKUP_ROSTER,
+  ];
+  const ops: Array<
+    | { kind: 'delete'; id: string }
+    | { kind: 'set'; data: ZupeeInfluencerInput }
+  > = [
+    ...existingRecords.map((r) => ({ kind: 'delete' as const, id: r.id })),
+    ...targetAll.map((data) => ({ kind: 'set' as const, data })),
+  ];
+
+  // Stay comfortably under Firestore's 500-op batch limit
+  const CHUNK_SIZE = 200;
+  for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
+    const chunk = ops.slice(i, i + CHUNK_SIZE);
+    const batch = writeBatch(db);
+    for (const op of chunk) {
+      if (op.kind === 'delete') {
+        batch.delete(doc(db, COLLECTION_NAME, op.id));
+      } else {
+        const sanitized = sanitizeInfluencerInput(op.data);
+        const ref = doc(collection(db, COLLECTION_NAME));
+        batch.set(ref, {
+          ...sanitized,
+          ownerId: PUBLIC_WORKSPACE_OWNER_ID,
+          campaignCode: CAMPAIGN_CODE,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+    try {
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, COLLECTION_NAME);
+    }
+  }
+
+  return { removed: existingRecords.length, added: targetAll.length };
 }
 
 function escapeCsvCell(val: string | number | boolean): string {

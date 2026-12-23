@@ -6,6 +6,7 @@ import { Footer } from './components/Footer';
 import { AdminGuard } from './components/AdminGuard';
 import { CrmAdminGuard } from './components/CrmAdminGuard';
 import { HomePage } from './pages/HomePage';
+import { CrmAdminPage } from './pages/CrmAdminPage';
 import { SERVICES } from './data/services';
 
 const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })));
@@ -56,9 +57,6 @@ const ThamelCarnivalGovProposalPage = lazy(() =>
 );
 const AdminPage = lazy(() =>
   import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
-);
-const CrmAdminPage = lazy(() =>
-  import('./pages/CrmAdminPage').then((m) => ({ default: m.CrmAdminPage })),
 );
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 

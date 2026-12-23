@@ -1,15 +1,30 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, ShieldCheck } from 'lucide-react';
+import { Check, FileDown, LogOut, ShieldCheck } from 'lucide-react';
 import { SEOHead } from '../components/SEOHead';
 import { setCrmAdminUnlocked } from '../components/CrmAdminGuard';
 import { ZupeeInfluencerCrm } from '../components/ZupeeInfluencerCrm';
+import {
+  CURATED_NEPAL_BACKUP_ROSTER,
+  CURATED_NEPAL_ROSTER,
+  type ZupeeInfluencerRecord,
+} from '../services/zupeeInfluencerCrm';
+import { downloadZupeeInfluencerListPdf } from '../utils/zupeeInfluencerListPdf';
 
 export function CrmAdminPage() {
   const navigate = useNavigate();
+  const [liveRecords, setLiveRecords] = useState<ZupeeInfluencerRecord[]>([]);
+  const [pdfSaved, setPdfSaved] = useState(false);
 
   function handleLockCrmAdmin() {
     setCrmAdminUnlocked(false);
     navigate('/', { replace: true });
+  }
+
+  function handleDownloadPdf() {
+    downloadZupeeInfluencerListPdf(liveRecords);
+    setPdfSaved(true);
+    window.setTimeout(() => setPdfSaved(false), 3000);
   }
 
   return (
@@ -38,19 +53,44 @@ export function CrmAdminPage() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleLockCrmAdmin}
-              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase whitespace-nowrap shrink-0 transition-colors hover:border-[#F5C400] hover:text-[#F5C400]"
-            >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span>Lock &amp; Exit CRM</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleDownloadPdf}
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full bg-[#F5C400] px-5 py-2.5 text-xs font-bold tracking-wider text-[#0D0A1A] uppercase whitespace-nowrap shrink-0 transition-colors hover:bg-white"
+              >
+                {pdfSaved ? (
+                  <>
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                    <span>PDF Downloaded</span>
+                  </>
+                ) : (
+                  <>
+                    <FileDown className="h-4 w-4" aria-hidden="true" />
+                    <span>
+                      Download Roster PDF
+                      {liveRecords.length > 0
+                        ? ` (${liveRecords.length})`
+                        : ` (${CURATED_NEPAL_ROSTER.length + CURATED_NEPAL_BACKUP_ROSTER.length})`}
+                    </span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleLockCrmAdmin}
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-white/10 px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase whitespace-nowrap shrink-0 transition-colors hover:border-[#F5C400] hover:text-[#F5C400]"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <span>Lock &amp; Exit CRM</span>
+              </button>
+            </div>
           </div>
         </div>
       </section>
 
-      <ZupeeInfluencerCrm />
+      <ZupeeInfluencerCrm onRecordsChange={setLiveRecords} />
     </>
   );
 }

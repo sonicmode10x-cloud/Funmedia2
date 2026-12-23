@@ -5,7 +5,90 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import nodemailer from 'nodemailer';
+import { GoogleGenAI } from '@google/genai';
 import { createServer as createViteServer } from 'vite';
+
+const VALID_TIERS = ['Nano', 'Micro', 'Upper Micro', 'Mid-tier'] as const;
+type ValidTier = (typeof VALID_TIERS)[number];
+
+let geminiClient: GoogleGenAI | null = null;
+function getGeminiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+  if (!geminiClient) {
+    geminiClient = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+  }
+  return geminiClient;
+}
+
+function normalizeCreatorTier(rawTier: unknown, followers: number): ValidTier {
+  const t = typeof rawTier === 'string' ? rawTier.trim().toLowerCase() : '';
+  if (t.includes('mid')) return 'Mid-tier';
+  if (t.includes('upper')) return 'Upper Micro';
+  if (t.includes('micro')) return 'Micro';
+  if (t.includes('nano')) return 'Nano';
+  if (followers >= 75_000) return 'Mid-tier';
+  if (followers >= 30_000) return 'Upper Micro';
+  if (followers >= 10_000) return 'Micro';
+  return 'Nano';
+}
+
+function extractJsonArray(rawText: string): unknown[] {
+  const trimmed = rawText.trim();
+  if (!trimmed) return [];
+  const unfenced = trimmed
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  try {
+    const parsed = JSON.parse(unfenced);
+    if (Array.isArray(parsed)) return parsed;
+    if (parsed && typeof parsed === 'object' && Array.isArray((parsed as { creators?: unknown[] }).creators)) {
+      return (parsed as { creators: unknown[] }).creators;
+    }
+  } catch {
+    const start = unfenced.indexOf('[');
+    const end = unfenced.lastIndexOf(']');
+    if (start !== -1 && end > start) {
+      try {
+        const sliced = JSON.parse(unfenced.slice(start, end + 1));
+        if (Array.isArray(sliced)) return sliced;
+      } catch {
+        return [];
+      }
+    }
+  }
+  return [];
+}
+
+function extractSearchSources(steps: unknown): Array<{ url: string; title?: string }> {
+  if (!Array.isArray(steps)) return [];
+  const byUrl = new Map<string, { url: string; title?: string }>();
+  for (const step of steps) {
+    if (!step || typeof step !== 'object') continue;
+    const s = step as { type?: string; content?: unknown[] };
+    if (s.type !== 'model_output' || !Array.isArray(s.content)) continue;
+    for (const block of s.content) {
+      if (!block || typeof block !== 'object') continue;
+      const b = block as { type?: string; annotations?: unknown[] };
+      if (b.type !== 'text' || !Array.isArray(b.annotations)) continue;
+      for (const ann of b.annotations) {
+        if (!ann || typeof ann !== 'object') continue;
+        const a = ann as { type?: string; url?: string; title?: string };
+        if (a.type === 'url_citation' && typeof a.url === 'string' && a.url.startsWith('http')) {
+          if (!byUrl.has(a.url)) {
+            byUrl.set(a.url, { url: a.url, title: typeof a.title === 'string' ? a.title : undefined });
+          }
+        }
+      }
+    }
+  }
+  return Array.from(byUrl.values()).slice(0, 12);
+}
 
 interface EnquiryPayload {
   fullName: string;
@@ -246,6 +329,196 @@ async function startServer() {
         success: false,
         message:
           'We could not submit your enquiry right now. Please message us on WhatsApp (+977 9810396265) or email hello@funmedia.com.np directly.',
+      });
+    }
+  });
+
+  app.post('/api/creators/search', async (req: Request, res: Response) => {
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.status(503).json({
+        success: false,
+        message:
+          'Creator auto-search is not configured yet. Please check your Gemini API key in Settings > Secrets.',
+      });
+      return;
+    }
+
+    const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<
+      string,
+      unknown
+    >;
+
+    const queryText = sanitizeText(body.query, 160);
+    const category = sanitizeText(body.category, 60) || 'Dance & Entertainment';
+    const city = sanitizeText(body.city, 60) || 'Any Nepal';
+    const tier = sanitizeText(body.tier, 30) || 'Any';
+    const rawCount = Number(body.count);
+    const count = Number.isFinite(rawCount)
+      ? Math.min(25, Math.max(1, Math.round(rawCount)))
+      : 10;
+
+    const excludeHandlesRaw = Array.isArray(body.excludeHandles) ? body.excludeHandles : [];
+    const excludeHandles = excludeHandlesRaw
+      .filter((h): h is string => typeof h === 'string')
+      .map((h) => h.trim().toLowerCase().replace(/^@+/, ''))
+      .filter((h) => h.length > 0)
+      .slice(0, 120);
+
+    const searchInstructions = [
+      `Find exactly ${count} real, active, publicly verifiable influencers/creators based in Nepal.`,
+      `Requested category focus: ${category}.`,
+      city && city.toLowerCase() !== 'any nepal'
+        ? `City preference: ${city} (prioritize creators based there).`
+        : 'Cities across Nepal (Kathmandu, Pokhara, Lalitpur, Biratnagar, etc.).',
+      tier && tier.toLowerCase() !== 'any'
+        ? `Preferred follower tier: ${tier} (Nano: 2K-10K, Micro: 10K-30K, Upper Micro: 30K-75K, Mid-tier: 75K-150K).`
+        : 'Spread across Nano (2K-10K), Micro (10K-30K), Upper Micro (30K-75K), and Mid-tier (75K-150K) as available.',
+      queryText ? `Additional search topic/keywords: ${queryText}.` : '',
+      excludeHandles.length > 0
+        ? `EXCLUDE these already-added Instagram handles (do NOT return duplicates): ${excludeHandles.map((h) => `@${h}`).join(', ')}.`
+        : '',
+      'Only include real creators you find via web search. Do NOT invent fake handles or placeholder names.',
+      'Do NOT include pricing, cost, fees, budgets, or NPR numbers in the notes.',
+      'Use clear niche labels that accurately mention their discipline (e.g., "Hip-Hop Dance & Choreography", "Stand-Up Comedy & Entertainment", "Football & National Sports", "Strength & Fitness", "Trekking & Outdoor Adventure", "Yoga & Wellness").',
+      'Set notes to a concise 1-sentence factual profile summary noting live follower count should be verified on outreach.',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    try {
+      const interaction = await ai.interactions.create({
+        model: 'gemini-helium',
+        system_instruction:
+          'You are a Nepal influencer research specialist. Use Google Search to find real Nepali creators and return only valid JSON matching the requested schema.',
+        input: searchInstructions,
+        tools: [{ type: 'google_search' }],
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                name: { type: 'string' },
+                niche: { type: 'string' },
+                city: { type: 'string' },
+                tier: {
+                  type: 'string',
+                  enum: ['Nano', 'Micro', 'Upper Micro', 'Mid-tier'],
+                },
+                followers: { type: 'integer' },
+                instagramHandle: { type: 'string' },
+                tiktokHandle: { type: 'string' },
+                facebookHandle: { type: 'string' },
+                notes: { type: 'string' },
+              },
+              required: ['name', 'niche', 'city', 'tier', 'followers', 'instagramHandle', 'notes'],
+            },
+          },
+        },
+      });
+
+      const rawArray = extractJsonArray(interaction.output_text ?? '');
+      const sources = extractSearchSources(interaction.steps);
+
+      const excludeSet = new Set(excludeHandles);
+      const seenBatch = new Set<string>();
+      const creators: Array<{
+        name: string;
+        niche: string;
+        city: string;
+        tier: ValidTier;
+        followers: number;
+        instagramHandle: string;
+        tiktokHandle: string;
+        facebookHandle: string;
+        notes: string;
+      }> = [];
+
+      for (const item of rawArray) {
+        if (!item || typeof item !== 'object') continue;
+        const c = item as Record<string, unknown>;
+        const name = sanitizeText(c.name, 100);
+        if (name.length < 2) continue;
+
+        const niche = sanitizeText(c.niche, 60) || (category === 'Any' ? 'Lifestyle & General' : category);
+        const creatorCity = sanitizeText(c.city, 60) || (city === 'Any Nepal' ? 'Kathmandu' : city);
+        const rawFollowers = Number(c.followers);
+        const followers = Number.isFinite(rawFollowers)
+          ? Math.min(50_000_000, Math.max(0, Math.round(rawFollowers)))
+          : 0;
+        const normalizedTier = normalizeCreatorTier(c.tier, followers);
+
+        let ig = sanitizeText(c.instagramHandle, 80);
+        if (ig && !ig.startsWith('@') && !/^https?:\/\//i.test(ig)) {
+          ig = `@${ig}`.slice(0, 80);
+        }
+        const igKey = ig.toLowerCase().replace(/^@+/, '');
+        if (igKey && (excludeSet.has(igKey) || seenBatch.has(igKey))) {
+          continue;
+        }
+        if (igKey) seenBatch.add(igKey);
+
+        let tt = sanitizeText(c.tiktokHandle, 80);
+        if (tt && !tt.startsWith('@') && !/^https?:\/\//i.test(tt)) {
+          tt = `@${tt}`.slice(0, 80);
+        }
+        const fb = sanitizeText(c.facebookHandle, 80);
+        const notes = sanitizeText(c.notes, 500);
+
+        creators.push({
+          name,
+          niche,
+          city: creatorCity,
+          tier: normalizedTier,
+          followers,
+          instagramHandle: ig,
+          tiktokHandle: tt,
+          facebookHandle: fb,
+          notes,
+        });
+      }
+
+      if (creators.length === 0) {
+        res.status(404).json({
+          success: false,
+          message:
+            'No new unique creators were found for that search. Try a broader keyword, category, or tier.',
+          sources,
+        });
+        return;
+      }
+
+      res.json({
+        success: true,
+        creators,
+        sources,
+      });
+    } catch (error) {
+      const errMsg = error instanceof Error ? error.message : String(error);
+      console.error('Creator auto-search error:', errMsg);
+      if (/API_KEY_INVALID|PERMISSION_DENIED|401|403/i.test(errMsg)) {
+        res.status(502).json({
+          success: false,
+          message:
+            'Could not authenticate the creator search service. Please verify your API key in Settings > Secrets.',
+        });
+        return;
+      }
+      if (/RESOURCE_EXHAUSTED|429|quota/i.test(errMsg)) {
+        res.status(429).json({
+          success: false,
+          message:
+            'Creator search quota was reached for the current API key. Please wait a moment and try again, or select a billing-enabled API key in Settings > Secrets.',
+        });
+        return;
+      }
+      res.status(500).json({
+        success: false,
+        message: 'Creator search failed right now. Please try again in a moment.',
       });
     }
   });
