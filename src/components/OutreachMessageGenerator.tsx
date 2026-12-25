@@ -100,44 +100,6 @@ function resolveTierByRate(fee: number): {
   };
 }
 
-function getCategoryHookEn(category: InfluencerCategory): string {
-  switch (category) {
-    case 'Dance':
-      return 'your energetic dance reels and choreography';
-    case 'Entertainment':
-      return 'your engaging entertainment content and audience vibe';
-    case 'Sports & Athletics':
-      return 'your sports content and active community';
-    case 'Fitness & Gym':
-      return 'your fitness content and consistency';
-    case 'Adventure & Outdoor':
-      return 'your adventure storytelling and visuals';
-    case 'Wellness & Nutrition':
-      return 'your wellness tips and authentic style';
-    default:
-      return 'your content and strong engagement';
-  }
-}
-
-function getCategoryHookNe(category: InfluencerCategory): string {
-  switch (category) {
-    case 'Dance':
-      return 'tapai ko dance reels ra energy';
-    case 'Entertainment':
-      return 'tapai ko entertainment content ra vibe';
-    case 'Sports & Athletics':
-      return 'tapai ko sports content ra audience engagement';
-    case 'Fitness & Gym':
-      return 'tapai ko fitness videos ra consistency';
-    case 'Adventure & Outdoor':
-      return 'tapai ko travel ra adventure storytelling';
-    case 'Wellness & Nutrition':
-      return 'tapai ko wellness content ra authentic style';
-    default:
-      return 'tapai ko content ra ramro engagement';
-  }
-}
-
 function buildIntroMessage(params: {
   name: string;
   handle: string;
@@ -147,7 +109,7 @@ function buildIntroMessage(params: {
   language: OutreachLanguage;
   channel: OutreachChannel;
 }): string {
-  const { name, handle, category, brand, sender, language, channel } = params;
+  const { name, handle, brand, sender, language, channel } = params;
   const firstName = getFirstName(name);
   const formattedHandle = formatHandle(handle);
   const handleMention = formattedHandle ? ` (${formattedHandle})` : '';
@@ -155,22 +117,21 @@ function buildIntroMessage(params: {
   const brandName = brand.trim() || 'Zupee Nepal';
 
   if (language === 'ne') {
-    const hook = getCategoryHookNe(category);
     if (channel === 'email') {
       return [
-        `Subject: Paid Collaboration Inquiry — ${brandName} × ${name.trim() || 'Creator'}`,
+        `Subject: Simple Paid Collab — ${brandName} × ${name.trim() || 'Creator'}`,
         '',
         `Namaste ${firstName}${handleMention},`,
         '',
-        `Ma ${signOffName} bata boldai chhu. Hami ${hook} follow gardai aayeka chau ra dherai ramro lagyo.`,
+        `Ma ${signOffName} bata ho.`,
         '',
-        `Hami ahile ${brandName} ko Nepal campaign ko lagi creators sanga paid short-form video collaboration gardai chau (Instagram Reels, Facebook Reels ra TikTok).`,
+        `Hami ${brandName} ko lagi simple paid video collab gardai chau. Tapai le afno style ma normal video banaune ho ra hami le pathayeko ${brandName} logo matra video ma rakhne ho.`,
         '',
-        `Tapai ko style yo campaign sanga ekdam match hunchha jasto lagyo. K tapai yasto paid collab ko lagi interested ra upcoming weeks ma available hunuhunchha?`,
+        `Video Instagram, Facebook ra TikTok ma post garnu parne hunchha. ${brandName} ko barema thaha pauna yaha hernu hola: https://www.instagram.com/zupeenepal/`,
         '',
-        `Interest bhaye reply garnu hola, ma detail brief, deliverables ra budget proposal pathaidinchhu.`,
+        `Interested bhaye reply garnu hola, ma rate ra sabai details pathaidinchhu.`,
         '',
-        `Dhanyabad,`,
+        `Thanks,`,
         signOffName,
       ].join('\n');
     }
@@ -178,42 +139,49 @@ function buildIntroMessage(params: {
       return [
         `Namaste ${firstName}${handleMention} 👋`,
         '',
-        `Ma ${signOffName} bata boldai chhu. Tapai ko ${hook} ekdam ramro lagyo.`,
+        `Ma ${signOffName} bata ho.`,
         '',
-        `Hami ahile ${brandName} ko Nepal campaign ko lagi paid short-form video collab gardai chau (Instagram Reels, Facebook Reels & TikTok).`,
+        `Hami ${brandName} ko lagi simple paid collab gardai chau. Tapai le afno style ma 1 video banaune ho ra hami le dine logo matra rakhnu parcha.`,
         '',
-        `K tapai upcoming weeks ma yo campaign ko lagi available hunuhunchha? Reply garnu bhaye ma deliverables ra rate details pathaidinchhu.`,
+        `${brandName} ko barema yaha herna saknuhunchha: https://www.instagram.com/zupeenepal/`,
         '',
-        `Thanks!`,
+        `Interested hunuhunchha? Reply garnu bhaye ma rate ra details pathaidinchhu!`,
+        '',
+        `Thanks,`,
         signOffName,
       ].join('\n');
     }
     return [
       `Namaste ${firstName}! 👋`,
       '',
-      `Ma ${signOffName} bata. Hami ${hook} follow garchau, ekdam ramro lagyo.`,
+      `Ma ${signOffName} bata ho.`,
       '',
-      `Hami ahile ${brandName} ko upcoming Nepal campaign ko lagi paid reel collaboration gardai chau. K tapai interested ra available hunuhunchha?`,
+      `Hami ${brandName} ko lagi simple paid video collab gardai chau — tapai le afno style ma video banaune ra hami le dine logo matra halne ho.`,
       '',
-      `Yes bhane reply garnu hola — ma deliverables ra budget share gardinchhu!`,
+      `Thap jankari: https://www.instagram.com/zupeenepal/`,
+      '',
+      `Interested hunuhunchha? Reply garnu hola, ma rate ra details pathaidinchhu!`,
       `— ${signOffName}`,
     ].join('\n');
   }
 
-  const hook = getCategoryHookEn(category);
   if (channel === 'email') {
     return [
-      `Subject: Paid Collaboration Opportunity — ${brandName} × ${name.trim() || 'Creator'}`,
+      `Subject: Simple Paid Collab — ${brandName} × ${name.trim() || 'Creator'}`,
       '',
       `Hi ${firstName}${handleMention},`,
       '',
-      `I'm reaching out from ${signOffName}. We've been following ${hook} and would love to feature you in an upcoming paid campaign for ${brandName} in Nepal.`,
+      `I'm from ${signOffName}.`,
       '',
-      `We are partnering with selected Nepali creators for short-form video placements across Instagram Reels, Facebook Reels, and TikTok, and your profile is a great fit for the brief.`,
+      `We have a simple paid collab for ${brandName}. You just make 1 video in your own style and insert the ${brandName} logo we send you.`,
       '',
-      `Are you interested and available over the next 2–3 weeks? Once you confirm, I'll share the exact deliverables, timeline, and budget proposal right away.`,
+      `You post it on Instagram, Facebook, and TikTok. No script changes or extra work needed.`,
       '',
-      `Best regards,`,
+      `You can see more about ${brandName} here: https://www.instagram.com/zupeenepal/`,
+      '',
+      `Are you interested? Just reply and I will send the rate and details.`,
+      '',
+      `Thanks,`,
       signOffName,
     ].join('\n');
   }
@@ -222,13 +190,15 @@ function buildIntroMessage(params: {
     return [
       `Hi ${firstName}${handleMention}!`,
       '',
-      `I'm reaching out from ${signOffName}. We've been enjoying ${hook} and think you'd be a great fit for an upcoming paid campaign with ${brandName} in Nepal.`,
+      `I'm from ${signOffName}.`,
       '',
-      `It involves 1 short-form video cross-posted on Instagram Reels, Facebook Reels, and TikTok.`,
+      `We have a simple paid collab for ${brandName}. You just make 1 video in your own style and insert the logo we send you.`,
       '',
-      `Are you interested and available for a collab soon? Reply here and I'll share the deliverables and offered budget!`,
+      `See more about ${brandName} here: https://www.instagram.com/zupeenepal/`,
       '',
-      `Best,`,
+      `Are you interested? Reply here and I'll send the rate and details!`,
+      '',
+      `Thanks,`,
       signOffName,
     ].join('\n');
   }
@@ -236,9 +206,13 @@ function buildIntroMessage(params: {
   return [
     `Hi ${firstName}! 👋`,
     '',
-    `I'm reaching out from ${signOffName} — we love ${hook} and are casting creators for a paid ${brandName} campaign.`,
+    `I'm from ${signOffName}.`,
     '',
-    `Would you be open to a quick paid short-form video collab? Reply here and I'll share the deliverables and rate details!`,
+    `We have a simple paid collab for ${brandName} — you just make 1 video in your own style and add the logo we send you.`,
+    '',
+    `More about ${brandName}: https://www.instagram.com/zupeenepal/`,
+    '',
+    `Interested? Reply and I'll send the rate and details!`,
     '',
     `— ${signOffName}`,
   ].join('\n');
@@ -266,129 +240,74 @@ function buildRateMessage(params: {
   const customDeliverable = deliverableNote.trim();
 
   if (language === 'ne') {
-    const scopeLines: string[] = [];
-    const payoutLine = '• Payment: Campaign complete bhayepachhi 100% payment.';
-    let toneLine = `Yo campaign ko lagi hamro budget ${rateText} ho.`;
+    const extraLine =
+      bracket.tier === 'Upper Micro'
+        ? '• Extra: Post pachi 1 Story ra views screenshot share garnu hola.'
+        : bracket.tier === 'Mid-tier'
+          ? '• Extra: 1 Story ra post pachi basic views screenshot share garnu hola.'
+          : '';
 
-    if (bracket.tier === 'Nano') {
-      toneLine = `Hami tapai ko lagi ${rateText} ko Nano creator budget offer garna chahanchau.`;
-      scopeLines.push(
-        `• Deliverable: ${customDeliverable || '1 original short-form video (any length)'}`,
-        '• Platforms: Instagram Reels, Facebook Reels & TikTok cross-post',
-        '• Revisions: Up to 2 quick feedback edits (brand brief anusar)',
-      );
-    } else if (bracket.tier === 'Micro') {
-      toneLine = `Tapai ko reach ra content quality herera hamro offered budget ${rateText} ho.`;
-      scopeLines.push(
-        `• Deliverable: ${customDeliverable || '1 engaging branded video (any length)'}`,
-        '• Platforms: Instagram Reels, Facebook Reels & TikTok (3 placements)',
-        '• Support & Edits: Campaign brief + up to 2 revision rounds included',
-      );
-    } else if (bracket.tier === 'Upper Micro') {
-      toneLine = `Tapai ko strong audience engagement ko lagi hamro budget ${rateText} allocate gareko chau.`;
-      scopeLines.push(
-        `• Deliverable: ${customDeliverable || '1 hero campaign video (any length) + caption CTA'}`,
-        '• Platforms: Instagram Reels, Facebook Reels & TikTok cross-post',
-        '• Scope: Brief alignment, up to 2 revision rounds, 30-day organic repost rights',
-        '• Timeline: Priority shoot & review coordination',
-      );
-    } else {
-      toneLine = `Flagship creator collaboration ko roopma, hamro offered package ${rateText} ho.`;
-      scopeLines.push(
-        `• Deliverable: ${customDeliverable || '1 flagship campaign video (any length) + Story CTA'}`,
-        '• Platforms: Multi-platform launch (Instagram Reels, Facebook Reels & TikTok)',
-        '• Creative & Edits: Dedicated brief alignment + up to 2 revision rounds',
-        '• Reporting & Usage: Basic insights screenshot + 30-day organic brand reshare rights',
-      );
-    }
+    const openingLine =
+      bracket.tier === 'Mid-tier'
+        ? `Tapai ko reach herera hamro offer ${rateText} ho. Sabai details ekdam simple chha:`
+        : bracket.tier === 'Upper Micro'
+          ? `Yo video ko lagi hamro offer ${rateText} ho. Details yaha chha:`
+          : `Yo video ko lagi hami ${rateText} dinchau. Details yaha chha:`;
 
     const lines = [
       ...(channel === 'email'
-        ? [`Subject: Campaign Brief & Budget (${rateText}) — ${brandName} × ${name.trim() || 'Creator'}`, '']
+        ? [`Subject: Rate & Details (${rateText}) — ${brandName} × ${name.trim() || 'Creator'}`, '']
         : []),
-      `Thanks for the quick reply, ${firstName}${handleMention}!`,
+      `Reply ko lagi thanks, ${firstName}${handleMention}!`,
       '',
-      `${brandName} campaign ko details ra rate yaha chha:`,
-      toneLine,
+      openingLine,
       '',
-      ...scopeLines,
-      `• Content Style: Tapai afno style ra content category ma video banauna saknuhunchha — audience ko lagi natural ra engaging rakhnus.`,
-      `• Branding: Official ${brandName} lower-third animation hami pathaidinchau ra video ma kunai change nagari rakhnu parne hunchha.`,
-      payoutLine,
+      `• Video: ${customDeliverable || '1 video (jasto pani length)'}`,
+      '• Post garne thau: Instagram Reels, Facebook Reels & TikTok',
+      ...(extraLine ? [extraLine] : []),
+      '• Content Style: Tapai afno style ra content category ma video banauna saknuhunchha — natural ra engaging rakhnus.',
+      `• Branding: Official ${brandName} logo hami pathaidinchau ra video ma kunai change nagari rakhnu parne hunchha.`,
+      '• Payment: Kaam complete bhayepachhi 100% payment.',
       '',
-      bracket.tier === 'Mid-tier'
-        ? 'Yo terms ra budget tapai ko lagi comfortable bhaye confirmation dinu hola — hami official brief ra branding file pathaidinchau. Kunei feedback bhaye openly bhannu hola.'
-        : 'Yo rate ra deliverables tapai ko lagi thik chha bhane confirm garnu hola, ma brief ra branding file pathaidinchhu!',
+      'Thik lagyo bhane confirm garnu hola, ma logo file pathaidinchhu!',
       '',
-      channel === 'email' ? `Best regards,\n${signOffName}` : `— ${signOffName}`,
+      channel === 'email' ? `Thanks,\n${signOffName}` : `— ${signOffName}`,
     ];
     return lines.join('\n');
   }
 
-  let openingLine = '';
-  let scopeLines: string[] = [];
-  const payoutLine = '• Payment: 100% payment after completion.';
-  let closingLine = '';
+  const extraLine =
+    bracket.tier === 'Upper Micro'
+      ? '• Extra: Please also share 1 Story and a views screenshot after posting.'
+      : bracket.tier === 'Mid-tier'
+        ? '• Extra: Please also share 1 Story and basic views screenshots after posting.'
+        : '';
 
-  if (bracket.tier === 'Nano') {
-    openingLine = `For this campaign, we can offer ${rateText} for a straightforward collaboration:`;
-    scopeLines = [
-      `• Deliverable: ${customDeliverable || '1 original video (any length)'}`,
-      '• Platforms: Cross-posted to Instagram Reels, Facebook Reels & TikTok',
-      '• Edits: Up to 2 quick revisions before posting',
-    ];
-    closingLine =
-      'Does this rate and scope work for you? If yes, I will send over the short creative brief and lower-third animation file right away.';
-  } else if (bracket.tier === 'Micro') {
-    openingLine = `Based on your content style and audience tier, our budget for this collaboration is ${rateText}:`;
-    scopeLines = [
-      `• Deliverable: ${customDeliverable || '1 engaging branded video (any length)'}`,
-      '• Platforms: Instagram Reels, Facebook Reels & TikTok (3 placements)',
-      '• Creative Support: Concept brief + up to 2 revision rounds included',
-    ];
-    closingLine =
-      'Let me know if you are happy to lock this in and I will share the brief, branding asset, and timeline today.';
-  } else if (bracket.tier === 'Upper Micro') {
-    openingLine = `We've allocated ${rateText} for your creator package on the ${brandName} campaign:`;
-    scopeLines = [
-      `• Deliverable: ${customDeliverable || '1 polished hero video (any length) + Story/caption CTA'}`,
-      '• Platforms: Instagram Reels, Facebook Reels & TikTok cross-posting',
-      '• Revisions & Rights: Up to 2 revision rounds + 30-day organic reshare permission',
-      '• Timeline: Coordinated shoot and review schedule with our campaign team',
-    ];
-    closingLine =
-      'Please confirm if this budget aligns with your rates — or let us know your preferred timeline — and we will send over the final brief and branding file.';
-  } else {
-    openingLine = `For a flagship ${brandName} partnership, our allocated creator fee for you is ${rateText}:`;
-    scopeLines = [
-      `• Deliverable: ${customDeliverable || '1 flagship campaign video (any length) + Story amplification'}`,
-      '• Platforms: Coordinated launch across Instagram Reels, Facebook Reels & TikTok',
-      '• Creative Process: Dedicated brief alignment + up to 2 rounds of edits',
-      '• Insights & Rights: Basic post-campaign performance screenshots + 30-day organic usage',
-    ];
-    closingLine =
-      'Let us know if this proposal works for your schedule, or share any notes before we send the formal brief, branding animation, and lock your slot.';
-  }
+  const openingLine =
+    bracket.tier === 'Mid-tier'
+      ? `For this collab, we can offer you ${rateText}. Everything is very simple:`
+      : bracket.tier === 'Upper Micro'
+        ? `Our rate for you is ${rateText}. Here are the simple details:`
+        : `We can pay ${rateText} for this video. Here are the simple details:`;
 
   return [
     ...(channel === 'email'
-      ? [
-          `Subject: Campaign Scope & Offer (${rateText}) — ${brandName} × ${name.trim() || 'Creator'}`,
-          '',
-        ]
+      ? [`Subject: Rate & Details (${rateText}) — ${brandName} × ${name.trim() || 'Creator'}`, '']
       : []),
-    `Thanks for getting back to us, ${firstName}${handleMention}!`,
+    `Thanks for the reply, ${firstName}${handleMention}!`,
     '',
     openingLine,
     '',
-    ...scopeLines,
+    `• Video: ${customDeliverable || '1 video (any length)'}`,
+    '• Post on: Instagram Reels, Facebook Reels & TikTok',
+    ...(extraLine ? [extraLine] : []),
     '• Content Style: You can create the video in your own style and content category, keeping it natural and engaging for your audience.',
-    `• Branding: An official ${brandName} lower-third animation will be provided and must be incorporated into the video without modifications.`,
-    payoutLine,
+    `• Branding: An official ${brandName} logo will be provided and must be incorporated into the video without modifications.`,
+    '• Payment: 100% payment after completion.',
     '',
-    closingLine,
+    'Let me know if this works for you and I will send the logo file!',
     '',
-    channel === 'email' ? `Best regards,\n${signOffName}` : `— ${signOffName}`,
+    channel === 'email' ? `Thanks,\n${signOffName}` : `— ${signOffName}`,
   ].join('\n');
 }
 
@@ -940,8 +859,7 @@ export function OutreachMessageGenerator({
                   </h3>
                 </div>
                 <p className="mt-1 text-xs text-[#524F62]">
-                  Warm outreach referencing their {customCategory.toLowerCase()} niche &amp; asking
-                  availability.
+                  Simple intro explaining they just make 1 video &amp; add the provided logo.
                 </p>
               </div>
               <div className="flex items-center gap-1.5">
