@@ -119,13 +119,13 @@ function buildIntroMessage(params: {
   if (language === 'ne') {
     if (channel === 'email') {
       return [
-        `Subject: Simple Paid Collab — ${brandName} × ${name.trim() || 'Creator'}`,
+        `Subject: Simple Paid Lower-Third Placement — ${brandName} × ${name.trim() || 'Creator'}`,
         '',
         `Namaste ${firstName}${handleMention},`,
         '',
         `Ma ${signOffName} bata ho.`,
         '',
-        `Hami ${brandName} ko lagi simple paid video collab gardai chau. Tapai le afno style ma normal video banaune ho ra hami le pathayeko ${brandName} logo matra video ma rakhne ho.`,
+        `Tapai le kunai separate collaboration video banaunu pardaina. Hami ${brandName} ko lagi paid promotion gardai chau — tapai le afno regular video ma hami le pathayeko lower third matra insert garne ho.`,
         '',
         `Video Instagram, Facebook ra TikTok ma post garnu parne hunchha. ${brandName} ko barema thaha pauna yaha hernu hola: https://www.instagram.com/zupeenepal/`,
         '',
@@ -141,7 +141,7 @@ function buildIntroMessage(params: {
         '',
         `Ma ${signOffName} bata ho.`,
         '',
-        `Hami ${brandName} ko lagi simple paid collab gardai chau. Tapai le afno style ma 1 video banaune ho ra hami le dine logo matra rakhnu parcha.`,
+        `Tapai le kunai collaboration video banaunu pardaina. Hami ${brandName} ko lagi paid promotion gardai chau — afno regular video ma hami le dine lower third matra insert garnu parcha.`,
         '',
         `${brandName} ko barema yaha herna saknuhunchha: https://www.instagram.com/zupeenepal/`,
         '',
@@ -156,7 +156,7 @@ function buildIntroMessage(params: {
       '',
       `Ma ${signOffName} bata ho.`,
       '',
-      `Hami ${brandName} ko lagi simple paid video collab gardai chau — tapai le afno style ma video banaune ra hami le dine logo matra halne ho.`,
+      `Tapai le kunai collaboration video banaunu pardaina — ${brandName} ko lagi tapai ko regular video ma hami le dine lower third matra insert garne paid kaam ho.`,
       '',
       `Thap jankari: https://www.instagram.com/zupeenepal/`,
       '',
@@ -167,15 +167,15 @@ function buildIntroMessage(params: {
 
   if (channel === 'email') {
     return [
-      `Subject: Simple Paid Collab — ${brandName} × ${name.trim() || 'Creator'}`,
+      `Subject: Simple Paid Lower-Third Placement — ${brandName} × ${name.trim() || 'Creator'}`,
       '',
       `Hi ${firstName}${handleMention},`,
       '',
       `I'm from ${signOffName}.`,
       '',
-      `We have a simple paid collab for ${brandName}. You just make 1 video in your own style and insert the ${brandName} logo we send you.`,
+      `We have a simple paid promotion for ${brandName}. You do not need to make a collaboration video — you just insert the lower third we send into your regular video.`,
       '',
-      `You post it on Instagram, Facebook, and TikTok. No script changes or extra work needed.`,
+      `You post it on Instagram, Facebook, and TikTok. No script or extra filming needed.`,
       '',
       `You can see more about ${brandName} here: https://www.instagram.com/zupeenepal/`,
       '',
@@ -192,7 +192,7 @@ function buildIntroMessage(params: {
       '',
       `I'm from ${signOffName}.`,
       '',
-      `We have a simple paid collab for ${brandName}. You just make 1 video in your own style and insert the logo we send you.`,
+      `We have a simple paid promotion for ${brandName}. You do not need to make a collaboration video — just insert the lower third we send into your regular video.`,
       '',
       `See more about ${brandName} here: https://www.instagram.com/zupeenepal/`,
       '',
@@ -208,7 +208,7 @@ function buildIntroMessage(params: {
     '',
     `I'm from ${signOffName}.`,
     '',
-    `We have a simple paid collab for ${brandName} — you just make 1 video in your own style and add the logo we send you.`,
+    `We have a simple paid promotion for ${brandName}. You don't need to make a collaboration video — just insert the lower third we send into your regular video.`,
     '',
     `More about ${brandName}: https://www.instagram.com/zupeenepal/`,
     '',
@@ -251,8 +251,8 @@ function buildRateMessage(params: {
       bracket.tier === 'Mid-tier'
         ? `Tapai ko reach herera hamro offer ${rateText} ho. Sabai details ekdam simple chha:`
         : bracket.tier === 'Upper Micro'
-          ? `Yo video ko lagi hamro offer ${rateText} ho. Details yaha chha:`
-          : `Yo video ko lagi hami ${rateText} dinchau. Details yaha chha:`;
+          ? `Yo lower-third placement ko lagi hamro offer ${rateText} ho. Details yaha chha:`
+          : `Yo lower-third placement ko lagi hami ${rateText} dinchau. Details yaha chha:`;
 
     const lines = [
       ...(channel === 'email'
@@ -262,14 +262,15 @@ function buildRateMessage(params: {
       '',
       openingLine,
       '',
-      `• Video: ${customDeliverable || '1 video (jasto pani length)'}`,
+      `• Kaam: ${customDeliverable || 'Kunai collaboration video pardaina — tapai ko regular video ma lower third matra insert garne (jasto pani length)'}`,
       '• Post garne thau: Instagram Reels, Facebook Reels & TikTok',
+      '• Hashtag: Post caption ma #zupeenepal hashtag rakhnu parne hunchha.',
       ...(extraLine ? [extraLine] : []),
       '• Content Style: Tapai afno style ra content category ma video banauna saknuhunchha — natural ra engaging rakhnus.',
-      `• Branding: Official ${brandName} logo hami pathaidinchau ra video ma kunai change nagari rakhnu parne hunchha.`,
+      `• Branding: Official ${brandName} lower-third hami pathaidinchau ra video ma kunai change nagari rakhnu parne hunchha.`,
       '• Payment: Kaam complete bhayepachhi 100% payment.',
       '',
-      'Thik lagyo bhane confirm garnu hola, ma logo file pathaidinchhu!',
+      'Thik lagyo bhane confirm garnu hola, ma lower-third file pathaidinchhu!',
       '',
       channel === 'email' ? `Thanks,\n${signOffName}` : `— ${signOffName}`,
     ];
@@ -285,10 +286,10 @@ function buildRateMessage(params: {
 
   const openingLine =
     bracket.tier === 'Mid-tier'
-      ? `For this collab, we can offer you ${rateText}. Everything is very simple:`
+      ? `For this lower-third placement, we can offer you ${rateText}. Everything is very simple:`
       : bracket.tier === 'Upper Micro'
         ? `Our rate for you is ${rateText}. Here are the simple details:`
-        : `We can pay ${rateText} for this video. Here are the simple details:`;
+        : `We can pay ${rateText} for this lower-third placement. Here are the simple details:`;
 
   return [
     ...(channel === 'email'
@@ -298,14 +299,15 @@ function buildRateMessage(params: {
     '',
     openingLine,
     '',
-    `• Video: ${customDeliverable || '1 video (any length)'}`,
+    `• Task: ${customDeliverable || 'No collaboration video needed — just insert the lower third into your regular video (any length)'}`,
     '• Post on: Instagram Reels, Facebook Reels & TikTok',
+    '• Hashtag: Please add #zupeenepal in the post caption.',
     ...(extraLine ? [extraLine] : []),
     '• Content Style: You can create the video in your own style and content category, keeping it natural and engaging for your audience.',
-    `• Branding: An official ${brandName} logo will be provided and must be incorporated into the video without modifications.`,
+    `• Branding: An official ${brandName} lower-third will be provided and must be incorporated into the video without modifications.`,
     '• Payment: 100% payment after completion.',
     '',
-    'Let me know if this works for you and I will send the logo file!',
+    'Let me know if this works for you and I will send the lower-third file!',
     '',
     channel === 'email' ? `Thanks,\n${signOffName}` : `— ${signOffName}`,
   ].join('\n');
@@ -859,7 +861,7 @@ export function OutreachMessageGenerator({
                   </h3>
                 </div>
                 <p className="mt-1 text-xs text-[#524F62]">
-                  Simple intro explaining they just make 1 video &amp; add the provided logo.
+                  Simple intro clarifying no collab video is needed — just insert the lower third.
                 </p>
               </div>
               <div className="flex items-center gap-1.5">
