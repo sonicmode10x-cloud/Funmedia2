@@ -42,6 +42,7 @@ service cloud.firestore {
     }
 
     // Pillar 2: Strict Validation Blueprint (synched verbatim with firebase-blueprint.json)
+    // Optional fields (adjustedFee, listSection) preserve full compatibility with existing documents.
     function isValidZupeeInfluencer(data) {
       return data.keys().hasAll([
           'ownerId', 'campaignCode', 'name', 'niche', 'city', 'tier', 'followers',
@@ -52,10 +53,10 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'ownerId', 'campaignCode', 'name', 'niche', 'city', 'tier', 'followers',
-          'instagramHandle', 'facebookHandle', 'tiktokHandle', 'agreedFee', 'stage',
-          'revisionsUsed', 'legalCleared', 'igPublished', 'fbPublished', 'ttPublished',
-          'igUrl', 'fbUrl', 'ttUrl', 'views', 'impressions', 'reach', 'engagements',
-          'paymentStatus', 'notes', 'createdAt', 'updatedAt'
+          'instagramHandle', 'facebookHandle', 'tiktokHandle', 'agreedFee', 'adjustedFee',
+          'listSection', 'stage', 'revisionsUsed', 'legalCleared', 'igPublished', 'fbPublished',
+          'ttPublished', 'igUrl', 'fbUrl', 'ttUrl', 'views', 'impressions', 'reach',
+          'engagements', 'paymentStatus', 'notes', 'createdAt', 'updatedAt'
         ])
         && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
         && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
@@ -71,6 +72,8 @@ service cloud.firestore {
         && data.facebookHandle is string && data.facebookHandle.size() <= 80
         && data.tiktokHandle is string && data.tiktokHandle.size() <= 80
         && data.agreedFee is number && data.agreedFee >= 0 && data.agreedFee <= 500000
+        && (!('adjustedFee' in data) || (data.adjustedFee is number && data.adjustedFee >= 0 && data.adjustedFee <= 500000))
+        && (!('listSection' in data) || (data.listSection is string && data.listSection in ['research', 'tracking']))
         && data.stage is string && data.stage in [
           'Shortlisted', 'Client Approved', 'Briefed',
           'In Production', 'In Review', 'Published', 'Completed'
@@ -124,9 +127,10 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && (
-          // Action 1: Workflow & compliance status update
+          // Action 1: Workflow, compliance, list section & pricing adjustment update
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'stage', 'revisionsUsed', 'legalCleared', 'paymentStatus', 'notes', 'updatedAt'
+            'stage', 'revisionsUsed', 'legalCleared', 'paymentStatus',
+            'notes', 'listSection', 'agreedFee', 'adjustedFee', 'updatedAt'
           ])
           ||
           // Action 2: Deliverables & performance metrics update
@@ -140,7 +144,7 @@ service cloud.firestore {
           incoming().diff(existing()).affectedKeys().hasOnly([
             'name', 'niche', 'city', 'tier', 'followers',
             'instagramHandle', 'facebookHandle', 'tiktokHandle',
-            'agreedFee', 'stage', 'revisionsUsed', 'legalCleared',
+            'agreedFee', 'adjustedFee', 'listSection', 'stage', 'revisionsUsed', 'legalCleared',
             'igPublished', 'fbPublished', 'ttPublished',
             'igUrl', 'fbUrl', 'ttUrl',
             'views', 'impressions', 'reach', 'engagements',

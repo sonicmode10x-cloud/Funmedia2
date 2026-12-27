@@ -63,7 +63,16 @@
         },
         "agreedFee": {
           "type": "number",
-          "description": "Negotiated creator compensation in NPR (0 to 500000)."
+          "description": "Real/standard creator compensation in NPR (0 to 500000)."
+        },
+        "adjustedFee": {
+          "type": "number",
+          "description": "Optional adjusted/negotiated creator compensation in NPR (0 to 500000)."
+        },
+        "listSection": {
+          "type": "string",
+          "enum": ["research", "tracking"],
+          "description": "Optional list placement: 'research' for sourcing/prospecting or 'tracking' for active campaign tracking."
         },
         "stage": {
           "type": "string",

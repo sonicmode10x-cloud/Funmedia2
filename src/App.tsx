@@ -55,6 +55,11 @@ const ThamelCarnivalGovProposalPage = lazy(() =>
     default: m.ThamelCarnivalGovProposalPage,
   })),
 );
+const ClassXProposalPage = lazy(() =>
+  import('./pages/ClassXProposalPage').then((m) => ({
+    default: m.ClassXProposalPage,
+  })),
+);
 const AdminPage = lazy(() =>
   import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
 );
@@ -331,6 +336,16 @@ export default function App() {
                 element={
                   <AdminGuard showAdminBar>
                     <ThamelCarnivalGovProposalPage />
+                  </AdminGuard>
+                }
+              />
+              <Route path="/proposal/class-x" element={<ClassXProposalPage />} />
+              <Route path="/class-x-proposal" element={<ClassXProposalPage />} />
+              <Route
+                path="/admin/proposals/class-x"
+                element={
+                  <AdminGuard showAdminBar>
+                    <ClassXProposalPage />
                   </AdminGuard>
                 }
               />

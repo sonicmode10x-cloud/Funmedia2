@@ -410,7 +410,7 @@ export function OutreachMessageGenerator({
         niche: r.niche,
         tier: r.tier,
         followers: r.followers,
-        agreedFee: r.agreedFee,
+        agreedFee: r.adjustedFee ?? r.agreedFee,
         city: r.city,
       }));
     }
@@ -448,7 +448,7 @@ export function OutreachMessageGenerator({
         '',
     );
     setCustomCategory(classifyInfluencerCategory(selectedRecord.niche));
-    setRateNpr(selectedRecord.agreedFee);
+    setRateNpr(selectedRecord.adjustedFee ?? selectedRecord.agreedFee);
     setIntroOverride(null);
     setRateOverride(null);
   }, [selectedRecord]);

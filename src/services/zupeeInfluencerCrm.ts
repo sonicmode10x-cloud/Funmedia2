@@ -39,6 +39,9 @@ export type CampaignStage = (typeof CAMPAIGN_STAGES)[number];
 export const PAYMENT_STATUSES = ['Pending', 'Partial', 'Paid'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
+export const LIST_SECTIONS = ['research', 'tracking'] as const;
+export type InfluencerListSection = (typeof LIST_SECTIONS)[number];
+
 export const INFLUENCER_CATEGORIES = [
   'Dance',
   'Entertainment',
@@ -248,6 +251,8 @@ export interface ZupeeInfluencerRecord {
   facebookHandle: string;
   tiktokHandle: string;
   agreedFee: number;
+  adjustedFee: number;
+  listSection: InfluencerListSection;
   stage: CampaignStage;
   revisionsUsed: number;
   legalCleared: boolean;
@@ -277,6 +282,8 @@ export interface ZupeeInfluencerInput {
   facebookHandle: string;
   tiktokHandle: string;
   agreedFee: number;
+  adjustedFee?: number;
+  listSection?: InfluencerListSection;
   stage: CampaignStage;
   revisionsUsed: number;
   legalCleared: boolean;
@@ -319,6 +326,17 @@ export function sanitizeInfluencerInput(input: ZupeeInfluencerInput): ZupeeInflu
     ? input.paymentStatus
     : 'Pending';
 
+  const agreedFee = clampInt(Number(input.agreedFee), 0, FIELD_LIMITS.maxFee);
+  const adjustedFee =
+    input.adjustedFee !== undefined && Number.isFinite(Number(input.adjustedFee))
+      ? clampInt(Number(input.adjustedFee), 0, FIELD_LIMITS.maxFee)
+      : agreedFee;
+  const listSection: InfluencerListSection = LIST_SECTIONS.includes(
+    input.listSection as InfluencerListSection,
+  )
+    ? (input.listSection as InfluencerListSection)
+    : 'research';
+
   return {
     name: cleanStr(input.name, FIELD_LIMITS.nameMax),
     niche: cleanStr(input.niche || 'Fitness & Lifestyle', FIELD_LIMITS.nicheMax),
@@ -328,7 +346,9 @@ export function sanitizeInfluencerInput(input: ZupeeInfluencerInput): ZupeeInflu
     instagramHandle: cleanStr(input.instagramHandle, FIELD_LIMITS.handleMax),
     facebookHandle: cleanStr(input.facebookHandle, FIELD_LIMITS.handleMax),
     tiktokHandle: cleanStr(input.tiktokHandle, FIELD_LIMITS.handleMax),
-    agreedFee: clampInt(Number(input.agreedFee), 0, FIELD_LIMITS.maxFee),
+    agreedFee,
+    adjustedFee,
+    listSection,
     stage,
     revisionsUsed: clampInt(Number(input.revisionsUsed), 0, FIELD_LIMITS.maxRevisions),
     legalCleared: Boolean(input.legalCleared),
@@ -405,6 +425,11 @@ export function subscribeToInfluencers(
           facebookHandle: String(d.facebookHandle ?? ''),
           tiktokHandle: String(d.tiktokHandle ?? ''),
           agreedFee: Number(d.agreedFee ?? 0),
+          adjustedFee:
+            d.adjustedFee !== undefined && Number.isFinite(Number(d.adjustedFee))
+              ? Number(d.adjustedFee)
+              : Number(d.agreedFee ?? 0),
+          listSection: (d.listSection === 'tracking' ? 'tracking' : 'research') as InfluencerListSection,
           stage: (CAMPAIGN_STAGES.includes(d.stage) ? d.stage : 'Shortlisted') as CampaignStage,
           revisionsUsed: Number(d.revisionsUsed ?? 0),
           legalCleared: Boolean(d.legalCleared),
@@ -514,7 +539,17 @@ export async function updateInfluencerFull(
 export async function patchInfluencerWorkflow(
   id: string,
   patch: Partial<
-    Pick<ZupeeInfluencerInput, 'stage' | 'revisionsUsed' | 'legalCleared' | 'paymentStatus' | 'notes'>
+    Pick<
+      ZupeeInfluencerInput,
+      | 'stage'
+      | 'revisionsUsed'
+      | 'legalCleared'
+      | 'paymentStatus'
+      | 'notes'
+      | 'listSection'
+      | 'agreedFee'
+      | 'adjustedFee'
+    >
   >,
 ): Promise<void> {
   const ref = doc(db, COLLECTION_NAME, id);
@@ -1488,14 +1523,16 @@ function escapeCsvCell(val: string | number | boolean): string {
 export function exportInfluencersCsv(records: ZupeeInfluencerRecord[]) {
   const headers = [
     'Name',
+    'List Section',
     'Roster Slot',
     'Tier',
     'Niche',
     'City',
     'Followers',
-    'Agreed Fee (NPR)',
+    'Real Price (NPR)',
+    'Adjusted Price (NPR)',
+    'Price Difference (NPR)',
     'Stage',
-    'Legal Cleared',
     'Revisions Used',
     'IG Handle',
     'IG Published',
@@ -1516,14 +1553,16 @@ export function exportInfluencersCsv(records: ZupeeInfluencerRecord[]) {
 
   const rows = records.map((r) => [
     r.name,
+    r.listSection === 'tracking' ? 'Tracking' : 'Research',
     isBackupCreator(r) ? 'Backup' : 'Primary',
     r.tier,
     r.niche,
     r.city,
     r.followers,
     r.agreedFee,
+    r.adjustedFee,
+    r.agreedFee - r.adjustedFee,
     r.stage,
-    r.legalCleared ? 'Yes' : 'No',
     r.revisionsUsed,
     r.instagramHandle,
     r.igPublished ? 'Yes' : 'No',

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Check, FileDown, LogOut, MessageSquareText, ShieldCheck } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Check, FileDown, FileText, LogOut, MessageSquareText, ShieldCheck } from 'lucide-react';
 import { SEOHead } from '../components/SEOHead';
 import { setCrmAdminUnlocked } from '../components/CrmAdminGuard';
 import { OutreachMessageGenerator } from '../components/OutreachMessageGenerator';
@@ -68,6 +68,14 @@ export function CrmAdminPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
+              <Link
+                to="/proposal/class-x"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-2.5 text-xs font-bold tracking-wider text-white uppercase whitespace-nowrap shrink-0 transition-colors hover:border-[#F5C400] hover:text-[#F5C400]"
+              >
+                <FileText className="h-4 w-4" aria-hidden="true" />
+                <span>Class X Proposal</span>
+              </Link>
+
               <button
                 type="button"
                 onClick={scrollToMessageGenerator}
