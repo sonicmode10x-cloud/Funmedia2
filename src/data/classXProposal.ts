@@ -23,10 +23,10 @@ export const CLASS_X_PROPOSAL = {
   title: 'Artist Collaboration Proposal',
   headline: 'Simple Paid Video Placements for Class X Presentation Artists',
   summary:
-    'We would love to partner with Class X Presentation for the Zupee Nepal influencer campaign. Your artists do not need to shoot a collaboration video or promote anything directly—they simply post their normal video, add the official Zupee Nepal lower-third we provide, and include #zupeenepal in the caption.',
+    'We would love to partner with Class X Presentation for the Zupee Nepal influencer campaign. Your artists simply post their normal video in their own style, add the official Zupee Nepal lower-third we provide, include #zupeenepal in the caption, and collaborate with @zupeenepal on the Instagram post.',
   keyHighlights: [
     { label: 'Video Type', value: 'Regular Artist Video' },
-    { label: 'Video Length', value: 'Any Length' },
+    { label: 'Instagram Post', value: 'Collab w/ @zupeenepal' },
     { label: 'Branding Required', value: 'Lower-Third + #zupeenepal' },
     { label: 'Payment Terms', value: '100% After Completion' },
   ],
@@ -45,9 +45,9 @@ export const CLASS_X_PROPOSAL = {
     },
     {
       number: '03',
-      title: 'Post Regular Video + Lower-Third',
+      title: 'Post Regular Video + IG Collab',
       description:
-        'Each artist uploads their own video in their usual style, drops in the official Zupee Nepal lower-third (without changes), and adds #zupeenepal in the caption.',
+        'Each artist uploads their own video (any length, usual style), inserts the official Zupee Nepal lower-third (no changes), adds #zupeenepal in the caption, and sends an Instagram collaboration invite to @zupeenepal.',
     },
     {
       number: '04',
@@ -58,9 +58,9 @@ export const CLASS_X_PROPOSAL = {
   ] as ClassXStep[],
   artistChecklist: [
     {
-      title: 'No Collaboration Video Needed',
+      title: 'Instagram Post Collaboration Required',
       detail:
-        'Artists do not need to film a special promo, talk about the brand, or change their usual content.',
+        'Send/invite @zupeenepal as a collaborator when posting the video on Instagram.',
     },
     {
       title: 'Content Style',
@@ -95,7 +95,7 @@ export const CLASS_X_PROPOSAL = {
   ],
   weProvide: [
     'Official Zupee Nepal lower-third file ready to place on the video.',
-    'Simple posting guide and required hashtag (#zupeenepal).',
+    'Simple posting guide, @zupeenepal collab handle, and required hashtag (#zupeenepal).',
     'Quick review before upload so there are no surprises.',
     '100% payment after completion based on the agreed rates.',
     'Clear tracking of every confirmed artist and payout.',
@@ -130,7 +130,7 @@ export const CLASS_X_PROPOSAL = {
     'One-time campaign with no long-term lock-in. Future waves can be agreed separately.',
     '100% payment is released after the agreed post is live and verified.',
     'The official Zupee Nepal lower-third must be used as provided (no cropping, recoloring, or edits).',
-    'The caption must include #zupeenepal.',
+    'The caption must include #zupeenepal and the Instagram post must be shared as a collaboration with @zupeenepal.',
     'Content should stay clean, original, and safe for the brand and platform rules.',
   ],
   benefits: [
@@ -144,10 +144,10 @@ export const CLASS_X_PROPOSAL = {
 Here is our simple proposal for the Zupee Nepal influencer campaign (https://www.instagram.com/zupeenepal/):
 
 How it works:
-• Your artists do NOT need to make a collaboration video.
-• They just post their normal video (any length, their own style).
+• Artists post their normal video (any length, their own style).
 • Insert the official Zupee Nepal lower-third we provide (no changes).
 • Add #zupeenepal in the post caption.
+• Collaboration is required for the Instagram post (invite @zupeenepal as a collaborator).
 
 Payment:
 • 100% payment after completion once the agreed post is live.

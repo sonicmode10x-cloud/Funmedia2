@@ -226,7 +226,7 @@ export function downloadClassXProposalPdf(): void {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8.5);
   setText(doc, C.muted);
-  doc.text('Super easy - no script, no heavy editing, and no collaboration shoot needed.', MARGIN, y);
+  doc.text('Super easy - post your regular video and collaborate with @zupeenepal on Instagram.', MARGIN, y);
 
   y += 4.8;
   const checkGap = 3.2;

@@ -125,7 +125,7 @@ function buildIntroMessage(params: {
         '',
         `Ma ${signOffName} bata ho.`,
         '',
-        `Tapai le kunai separate collaboration video banaunu pardaina. Hami ${brandName} ko lagi paid promotion gardai chau — tapai le afno regular video ma hami le pathayeko lower third matra insert garne ho.`,
+        `Hami ${brandName} ko lagi paid promotion gardai chau — tapai le afno regular video ma hami le pathayeko lower third insert garne ho, ra Instagram post ma @zupeenepal sanga collaboration (collab post) garnu parcha.`,
         '',
         `Video Instagram, Facebook ra TikTok ma post garnu parne hunchha. ${brandName} ko barema thaha pauna yaha hernu hola: https://www.instagram.com/zupeenepal/`,
         '',
@@ -141,7 +141,7 @@ function buildIntroMessage(params: {
         '',
         `Ma ${signOffName} bata ho.`,
         '',
-        `Tapai le kunai collaboration video banaunu pardaina. Hami ${brandName} ko lagi paid promotion gardai chau — afno regular video ma hami le dine lower third matra insert garnu parcha.`,
+        `Hami ${brandName} ko lagi paid promotion gardai chau — afno regular video ma hami le dine lower third insert garne ho, ra Instagram post ma @zupeenepal sanga collaboration garnu parcha.`,
         '',
         `${brandName} ko barema yaha herna saknuhunchha: https://www.instagram.com/zupeenepal/`,
         '',
@@ -156,7 +156,7 @@ function buildIntroMessage(params: {
       '',
       `Ma ${signOffName} bata ho.`,
       '',
-      `Tapai le kunai collaboration video banaunu pardaina — ${brandName} ko lagi tapai ko regular video ma hami le dine lower third matra insert garne paid kaam ho.`,
+      `${brandName} ko lagi tapai ko regular video ma hami le dine lower third insert garne paid kaam ho. Instagram post ma @zupeenepal sanga collaboration garnu parne hunchha.`,
       '',
       `Thap jankari: https://www.instagram.com/zupeenepal/`,
       '',
@@ -173,7 +173,7 @@ function buildIntroMessage(params: {
       '',
       `I'm from ${signOffName}.`,
       '',
-      `We have a simple paid promotion for ${brandName}. You do not need to make a collaboration video — you just insert the lower third we send into your regular video.`,
+      `We have a simple paid promotion for ${brandName}. You just insert the lower third we send into your regular video, and add @zupeenepal as a collaborator on the Instagram post.`,
       '',
       `You post it on Instagram, Facebook, and TikTok. No script or extra filming needed.`,
       '',
@@ -192,7 +192,7 @@ function buildIntroMessage(params: {
       '',
       `I'm from ${signOffName}.`,
       '',
-      `We have a simple paid promotion for ${brandName}. You do not need to make a collaboration video — just insert the lower third we send into your regular video.`,
+      `We have a simple paid promotion for ${brandName}. Just insert the lower third we send into your regular video, and collaborate with @zupeenepal on the Instagram post.`,
       '',
       `See more about ${brandName} here: https://www.instagram.com/zupeenepal/`,
       '',
@@ -208,7 +208,7 @@ function buildIntroMessage(params: {
     '',
     `I'm from ${signOffName}.`,
     '',
-    `We have a simple paid promotion for ${brandName}. You don't need to make a collaboration video — just insert the lower third we send into your regular video.`,
+    `We have a simple paid promotion for ${brandName}. Just insert the lower third we send into your regular video, and collaborate with @zupeenepal on the Instagram post.`,
     '',
     `More about ${brandName}: https://www.instagram.com/zupeenepal/`,
     '',
@@ -262,7 +262,8 @@ function buildRateMessage(params: {
       '',
       openingLine,
       '',
-      `• Kaam: ${customDeliverable || 'Kunai collaboration video pardaina — tapai ko regular video ma lower third matra insert garne (jasto pani length)'}`,
+      `• Kaam: ${customDeliverable || 'Tapai ko regular video ma lower third insert garne (jasto pani length)'}`,
+      '• Instagram Collab: Instagram post ma @zupeenepal sanga collaboration (collab invite) garnu parne hunchha.',
       '• Post garne thau: Instagram Reels, Facebook Reels & TikTok',
       '• Hashtag: Post caption ma #zupeenepal hashtag rakhnu parne hunchha.',
       ...(extraLine ? [extraLine] : []),
@@ -299,7 +300,8 @@ function buildRateMessage(params: {
     '',
     openingLine,
     '',
-    `• Task: ${customDeliverable || 'No collaboration video needed — just insert the lower third into your regular video (any length)'}`,
+    `• Task: ${customDeliverable || 'Just insert the lower third into your regular video (any length)'}`,
+    '• Instagram Collab: Collaboration is required on the Instagram post (invite @zupeenepal as a collaborator).',
     '• Post on: Instagram Reels, Facebook Reels & TikTok',
     '• Hashtag: Please add #zupeenepal in the post caption.',
     ...(extraLine ? [extraLine] : []),
@@ -861,7 +863,7 @@ export function OutreachMessageGenerator({
                   </h3>
                 </div>
                 <p className="mt-1 text-xs text-[#524F62]">
-                  Simple intro clarifying no collab video is needed — just insert the lower third.
+                  Simple intro explaining the lower-third placement & Instagram collab with @zupeenepal.
                 </p>
               </div>
               <div className="flex items-center gap-1.5">

@@ -237,7 +237,7 @@ export function ClassXProposalPage() {
                 What Each Artist Needs to Do
               </h2>
               <p className="mt-1 text-sm text-[#524F62]">
-                Super easy—no script, no heavy editing, and no collaboration shoot needed.
+                Super easy—post your regular video in your own style and collaborate with @zupeenepal on Instagram.
               </p>
 
               <div className="mt-5 grid gap-3 sm:grid-cols-2">
